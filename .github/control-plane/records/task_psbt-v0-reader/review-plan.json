@@ -1,0 +1,117 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-plan-20261223",
+  "created_at": "2026-12-23T22:47:48Z",
+  "producer": {
+    "kind": "agent",
+    "name": "reviewer",
+    "role": "reviewer"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-1",
+  "subject": {
+    "sha": "ec0eaadce72e54bc7198dfabd7489f5b5c9b20f1"
+  },
+  "review_kind": "plan",
+  "verdict": "request_changes",
+  "summary": "The planned files stay within task scope and the rollback is realistic. Do not approve yet: the reader instructions risk rejecting valid unknown key types, and the test plan does not directly cover map-field preservation or compare the unified-sighash check against main as required.",
+  "overseer_note": "I checked the plan against task_psbt-v0-reader, ADR 0004, the existing transaction reader, the wallet development guidance, and the review-domain mapping. Every planned implementation path is covered by the firmware domain and is allowed by the task; the proposed rollback is credible. The plan should not be approved until the unknown-key-type bound is clarified and tests directly assert that map pairs, including unknown and proprietary fields, retain their original order and bytes. Also make the required comparison of the unified-sighash check with main explicit. I inspected a clean local checkout at the SHA above; I did not query GitHub, so I cannot confirm that this SHA is PR #42's current head. No tests were run for this plan review. The shell's read-only boundary was not independently verified, and no live model-launch evidence was available; the separate security audit and its actual model-family identity must still be evidenced when performed.",
+  "confidence": 0.9,
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "high",
+      "category": "correctness",
+      "message": "The parser instructions say compact sizes are capped at 0x02000000, then explicitly say a key contains a compact-size key type. Read literally, this rejects otherwise valid unknown key types above that value. The task limits lengths, not key-type identifiers; rejecting such a field conflicts with ac-2 and the pass-through requirement in ADR 0004.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan.json",
+      "line": 24,
+      "suggestion": "Specify that the 0x02000000 ceiling applies to lengths/counts, not the compact-size key-type value. Parse the key type in shortest form across its full u64 range and add a preservation test using an unknown type above 0x02000000."
+    },
+    {
+      "id": "f-2",
+      "severity": "high",
+      "category": "testing",
+      "message": "Task ac-2 requires unknown and proprietary fields, global xpub, and every map's pairs to remain in original order and bytes. The listed tests check that vectors parse or are refused, but do not exercise Map::pairs or assert preservation/order. A parser that discards or reorders those fields could satisfy the listed vector checks.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan.json",
+      "line": 29,
+      "suggestion": "Add explicit tests that inspect pairs in multiple maps and assert each pair's type, key data, value bytes, and order, including unknown/proprietary fields and a global xpub."
+    },
+    {
+      "id": "f-3",
+      "severity": "medium",
+      "category": "testing",
+      "message": "Task ac-9 requires the unified-sighash checker to give the same result as on main. The plan lists running the checker at the reviewed commit but does not say to capture or compare its result with main, so the stated equality is not verified.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan.json",
+      "line": 88,
+      "suggestion": "Add a concrete baseline comparison step and specify what result is compared or recorded for main and the reviewed commit."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "ac-1: Parser refusals and named errors have concrete tests in the plan.",
+      "criterion_id": "ac-1",
+      "satisfied": true,
+      "notes": "The plan specifies per-error and shape tests; the key-type ceiling conflict is separately reported under ac-2."
+    },
+    {
+      "item": "ac-2: Unknown/proprietary fields and global xpub remain in original order and bytes.",
+      "criterion_id": "ac-2",
+      "satisfied": false,
+      "notes": "No listed test directly checks map pair contents or order; the key-type cap also risks rejecting valid unknown fields."
+    },
+    {
+      "item": "ac-3: Size and input/output limits are tested at and beyond the bounds.",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "The plan specifies the requested boundary values and refusal-before-map-read behavior."
+    },
+    {
+      "item": "ac-4: First-signer policy refusals and results have concrete tests.",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "The policy and boundary-test steps describe refusal ordering and one-field boundary cases."
+    },
+    {
+      "item": "ac-5: Checked summary reports spent amount, fee, and every output without claiming change.",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "The base-vector expected result asserts spent amount, fee, and both payments."
+    },
+    {
+      "item": "ac-6: Each listed refusal has inside/outside cases based on the documented vector.",
+      "criterion_id": "ac-6",
+      "satisfied": true,
+      "notes": "The boundary-test step explicitly calls for inside/outside cases and names the changed field."
+    },
+    {
+      "item": "ac-7: Pinned Knots fixture, provenance, hash, and vector behavior are checked.",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "Fixture provenance and hash test are specified, along with valid/invalid vector checks."
+    },
+    {
+      "item": "ac-8: No-panic sweeps, no heap/unsafe/dependency changes, and unchanged sighash files are covered.",
+      "criterion_id": "ac-8",
+      "satisfied": true,
+      "notes": "The plan specifies prefix and byte-flip sweeps; scope excludes the protected files and manifests."
+    },
+    {
+      "item": "ac-9: Required checks pass and the sighash checker result matches main.",
+      "criterion_id": "ac-9",
+      "satisfied": false,
+      "notes": "Required commands are listed, but no explicit comparison with the main baseline is specified."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}
