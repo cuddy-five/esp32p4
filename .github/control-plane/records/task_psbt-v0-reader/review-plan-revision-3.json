@@ -1,0 +1,127 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-plan-revision-3",
+  "created_at": "2026-12-23T23:37:33Z",
+  "producer": {
+    "kind": "agent",
+    "name": "reviewer",
+    "role": "reviewer"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-3",
+  "subject": {
+    "sha": "7f3dd48ae3ed998a48279ce590e3ed47dae4c8a9"
+  },
+  "review_kind": "plan",
+  "verdict": "block",
+  "summary": "The plan preserves the task’s nine criteria and stays within its allowed paths. It addresses the earlier key-type, pair-preservation, checker-comparison, BIP371-remediation, and byte-substitution findings. Do not pass it yet: the hostile-work bound is not a useful bound on actual comparison work, planned touched files conflict with the stated fixture-preservation constraint, and the BIP371 source/details could not be independently verified in this read-only review. Model-family guardrails are explicit, but actual identities remain unverified.",
+  "overseer_note": "Reviewed the untracked plan-revision-3.json at local HEAD 7f3dd48ae3ed998a48279ce590e3ed47dae4c8a9; tracked diff was empty. The three findings in review-plan.json are addressed: full-range key types, pair-preservation assertions, and comparison with main are specified. The four findings in review-plan-replacement.json are addressed or guarded conditionally: parser remediation is added; 364 × 255 = 92,820 substitutions covers every distinct one-byte replacement; a work-bound/auditor step is added but its bound is inadequate as a measure of actual work; and missing identity evidence explicitly blocks proceeding. Task criteria ac-1 through ac-9 are retained, and every planned path is inside the task’s allowed src/tests paths with no forbidden-path violation. However, the planned touched-file list includes the existing Knots fixture and provenance README despite instructions to preserve them; clarify these are read-only or remove them from files_touched. The local standards index did not contain BIP371 text, and I did not access the external pinned source, so I cannot claim its exact definitions were verified; the output-tree tuple grammar and its boundary tests need to be made independently reviewable. No tests or schema validation were run. No actual runtime model identities/families or enforced read-only sandbox boundary were verified; profile/configuration declarations are not identity evidence. This review does not attest cross-family independence or grant approval.",
+  "confidence": 0.83,
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "high",
+      "category": "correctness",
+      "message": "The BIP371 fixes are stated, but the output 0x06 requirement is only “one or more complete BIP371 tree tuples”; the plan does not spell out the tuple byte framing or require tests for complete valid tuples versus truncated, noncanonical-length, or trailing data. The 0x16/0x07 value grammar is more explicit, but its tests are not itemized. I could not independently verify the pinned BIP371 primary text from the permitted local files, so the plan’s claim that the pin confirms these shapes remains unverified in this review. Acceptance criterion ac-1 depends on correct known-key shape handling.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-3.json",
+      "line": 69,
+      "suggestion": "Make the BIP371 wire grammars and test cases explicit, including output-tree tuple framing and complete-value consumption, and provide a reviewable copy or permitted source evidence for the pinned BIP174/BIP371 definitions. Do not add semantic restrictions beyond the pinned texts."
+    },
+    {
+      "id": "f-2",
+      "severity": "high",
+      "category": "performance",
+      "message": "The 21,843-pair figure is a conservative arithmetic ceiling from three-byte minimum framing, not a realizable densest map under duplicate-key rejection: pairs with empty key data cannot all have distinct one-byte key types. More importantly, 238,547,403 counts pair comparisons, not the bytes examined by each full-key equality comparison; long common-prefix keys can make comparisons materially more expensive. A benchmark of only the densest map and an auditor decision without a defined acceptability criterion do not establish a useful worst-case resource bound. Thus prior finding review-plan-replacement.json f-3 is only partially resolved.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-3.json",
+      "line": 88,
+      "suggestion": "Bound or measure the work that comparisons actually perform, including adversarial common-prefix keys, and state the benchmark metric and acceptance/remediation trigger. Keep host timing distinct from device timing; if acceptability cannot be established, retain the plan’s stop/escalation or remediation gate."
+    },
+    {
+      "id": "f-3",
+      "severity": "medium",
+      "category": "policy",
+      "message": "The implementation step says to preserve the Knots fixture, provenance and hash check, but files_touched lists both tests/data/README.md and tests/data/rpc_psbt.json. The existing README identifies rpc_psbt.json as a copied, hashed fixture, and task ac-7 requires it to remain unchanged. Although both paths are within task scope, listing them as touched conflicts with the plan’s no-edit constraint and leaves the intended action ambiguous.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-3.json",
+      "line": 72,
+      "suggestion": "Remove the fixture and provenance README from files_touched if they are only read, or explicitly mark them read-only and ensure no implementation step changes them."
+    },
+    {
+      "id": "f-4",
+      "severity": "high",
+      "category": "policy",
+      "message": "The plan correctly requires trusted runtime model/family evidence for the relevant roles and says to pause if it is unavailable. But the actual identities and cross-family relationships are not verified in this review; role labels, the task’s declared model, and profile pins do not establish them. Consequently this review cannot attest that it itself meets the required independent-family gate, nor can the future implementation/audit gates proceed without the stated evidence or an owner-authorized route.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-3.json",
+      "line": 22,
+      "suggestion": "Keep the preflight blocking. Record trusted runtime identity and family evidence for each required role, or pause and request an owner-authorized review route; do not infer identities."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "ac-1: Parser refusals, including known-key shapes, have planned remediation and tests.",
+      "criterion_id": "ac-1",
+      "satisfied": false,
+      "notes": "Remediation is specified, but exact output 0x06 tuple handling/test cases are underspecified here and the pinned BIP371 text was not independently available for verification."
+    },
+    {
+      "item": "ac-2: Unknown/proprietary fields and global xpub preserve pair order and bytes.",
+      "criterion_id": "ac-2",
+      "satisfied": true,
+      "notes": "Direct assertions across maps, including unknown types above 0x02000000, proprietary fields and global xpub, are specified."
+    },
+    {
+      "item": "ac-3: PSBT size and input/output limits are tested at and beyond their bounds.",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "The plan retains the task’s boundary cases and pre-map refusal requirements."
+    },
+    {
+      "item": "ac-4: Policy refusals and the checked result are tested.",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "The plan preserves the task’s policy criteria and refusal/boundary tests."
+    },
+    {
+      "item": "ac-5: Checked reports totals and every output without claiming change.",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "The criterion is retained unchanged and its acceptance test is required."
+    },
+    {
+      "item": "ac-6: Refusals have one-field inside/outside test cases.",
+      "criterion_id": "ac-6",
+      "satisfied": true,
+      "notes": "The plan explicitly retains every acceptance test and boundary case specified by task.json."
+    },
+    {
+      "item": "ac-7: The pinned Knots fixture, provenance, hash, and vector behavior are checked.",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "Preservation and hash checking are specified, but the files_touched list conflicts with that no-edit instruction."
+    },
+    {
+      "item": "ac-8: Prefix and every single-byte-change no-panic tests and source constraints are retained.",
+      "criterion_id": "ac-8",
+      "satisfied": true,
+      "notes": "The plan correctly specifies 92,820 distinct single-byte substitutions (364 positions × 255 alternatives), plus every prefix."
+    },
+    {
+      "item": "ac-9: Required checks run and the unified-sighash checker result is compared with main.",
+      "criterion_id": "ac-9",
+      "satisfied": true,
+      "notes": "The verification step specifies both revisions and a result/exit-status comparison."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}
