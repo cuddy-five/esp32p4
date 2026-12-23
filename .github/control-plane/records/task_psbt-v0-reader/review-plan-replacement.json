@@ -1,0 +1,126 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-plan-2",
+  "created_at": "2026-12-23T23:25:20Z",
+  "producer": {
+    "kind": "agent",
+    "name": "independent-plan-reviewer",
+    "role": "reviewer"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-2",
+  "subject": {
+    "sha": "ec0eaadce72e54bc7198dfabd7489f5b5c9b20f1"
+  },
+  "review_kind": "plan",
+  "verdict": "block",
+  "summary": "The prior three findings are addressed in the replacement's proposed steps, but acceptance coverage, hostile-input work bounds, and review independence remain blocking.",
+  "overseer_note": "I reviewed the replacement plan and task requirements, with existing implementation as context only. The three earlier findings have corresponding remedies: unrestricted key-type decoding, map-preservation assertions, and a main-versus-reviewed checker comparison. The first is consistent with the task's distinction between lengths and identifiers, but I could not independently read the pinned BIP text. The plan does not permit correction of other demonstrated shape-validation gaps, and its byte sweep is narrower than the task wording. Hostile-input work needs an explicit bound. Actual model families are unknown, so the required cross-family independence is not established. HEAD changed during review from 038b0a5 to f380ae2 when the plan became committed by another actor; firmware remains identical to subject ec0eaad. The direct base-tree comparison showed protected sighash files unchanged, but the three-dot comparison failed because no merge base was available. No tests or schema validator ran. Live protections and an enforced read-only boundary were not verified. The owner alone decides approvals; this review grants none.",
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "high",
+      "category": "correctness",
+      "message": "The plan limits production correction to key-type decoding and otherwise calls for tests only. Existing psbt.rs accepts input type 0x16 and output type 0x07 values unconditionally when key data has length 32, including empty values. The task requires malformed known BIP371 value shapes to be refused, so the proposed tests can expose a failure without an authorized remediation step.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-replacement.json",
+      "line": 37,
+      "suggestion": "Check the pinned BIP371 shapes, then provide an in-scope remediation step for confirmed parser or policy gaps, with exact negative tests. Relevant implementation anchors: firmware/wallet-core/src/psbt.rs:279 and :291."
+    },
+    {
+      "id": "f-2",
+      "severity": "high",
+      "category": "testing",
+      "message": "The plan tests only xor-0xff at each byte position. Task ac-8 says every single-byte change, which also includes the other replacement values. One mutation per position does not cover that wording.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-replacement.json",
+      "line": 37,
+      "suggestion": "Plan all distinct single-byte replacements, or obtain an owner clarification of ac-8 before narrowing it."
+    },
+    {
+      "id": "f-3",
+      "severity": "high",
+      "category": "security",
+      "message": "The plan checks size and panic behavior but gives no explicit work bound for hostile maps. The existing duplicate-key scan revisits previous pairs for every new pair, so work grows quadratically within the permitted PSBT size. A size limit alone does not establish acceptable device response time.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-replacement.json",
+      "line": 37,
+      "suggestion": "Add an adversarial maximum-density map work-bound assessment and a security-auditor decision, with in-scope remediation or escalation if the bound is unacceptable. See firmware/wallet-core/src/psbt.rs:185 and :197."
+    },
+    {
+      "id": "f-4",
+      "severity": "high",
+      "category": "policy",
+      "message": "The actual model families of this reviewer and the relevant producer are not established. This is a security-critical plan, so separate agent names or configured model pins do not establish the required cross-family independence.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-replacement.json",
+      "line": 59,
+      "suggestion": "Pause the independent review gate until actual producer and reviewer model families are evidenced and a different-family reviewer performs it. Also evidence the later security auditor's family against the implementer's."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "ac-1: Parser refusals and named errors",
+      "criterion_id": "ac-1",
+      "satisfied": false,
+      "notes": "Tests are specified, but the plan excludes remediation of other known-field shape gaps."
+    },
+    {
+      "item": "ac-2: Preserve map pairs, order and bytes",
+      "criterion_id": "ac-2",
+      "satisfied": true,
+      "notes": "Concrete assertions and high key-type cases are planned; pinned BIP 174 was not independently read."
+    },
+    {
+      "item": "ac-3: Size and map-count boundaries",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "At-bound, past-bound and refusal-before-map-read tests are specified."
+    },
+    {
+      "item": "ac-4: First-signer policy refusals",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "Named refusal and ordering tests are specified."
+    },
+    {
+      "item": "ac-5: Checked summary",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "Exact totals and payments and absence of a change claim are specified."
+    },
+    {
+      "item": "ac-6: Inside and outside cases",
+      "criterion_id": "ac-6",
+      "satisfied": false,
+      "notes": "The test cases are requested, but the plan permits no general production remediation if they expose failures."
+    },
+    {
+      "item": "ac-7: Pinned fixture and behavior",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "Hash, provenance and specified valid/invalid vector behavior are planned."
+    },
+    {
+      "item": "ac-8: No-panic sweeps and source constraints",
+      "criterion_id": "ac-8",
+      "satisfied": false,
+      "notes": "Xor-0xff alone does not cover every single-byte replacement."
+    },
+    {
+      "item": "ac-9: Required checks and main comparison",
+      "criterion_id": "ac-9",
+      "satisfied": true,
+      "notes": "Commands and a recorded comparison of checker output and successful status against captured main are specified; none was run here."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}
