@@ -13,7 +13,7 @@ Independently review the requested change without fixing it. Follow the reviewer
 Load this skill when inspecting a `plan` (`review_kind: "plan"`) or an implementation diff + `evidence` (`review_kind: "code"` or `"security"`) in the `planning` or `in_review` states.
 
 ## Future automated-team Step-by-Step Procedure
-1. **Verify Independence**: Use a different reviewer from the producer. For ordinary work, the same model family is acceptable when another is unavailable. Security-critical work requires a different family; pause if unavailable.
+1. **Verify Independence**: Require a separate producer and fresh session. Record the session and observed model and family or mark unavailable identities unknown. Same-family reviews are allowed, including security reviews.
 2. **Evaluate Review Domains**: Run `node src/cli.js evidence --task <task.json> --sha <sha> --path <file>...` to inspect the matched checklists from `.review-domains.json` (`control-plane` and/or `firmware`).
 3. **Check Acceptance & Scope**:
    - Mark every `task.acceptance_criteria` item in `review.checklist[]` (`satisfied: true|false`).

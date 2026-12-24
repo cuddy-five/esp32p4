@@ -2,7 +2,7 @@
 name: rust-coder
 description: 'Rust, Bitcoin and ESP32 specialist for researching and implementing owner-approved wallet work. Verify board and protocol details before relying on them.'
 argument-hint: 'Describe the Rust or wallet question and any verified requirements'
-model: gpt-6-luna
+model: auto
 reasoningEffort: high
 infer: true
 skills: [rust-patterns, rust-testing, device-references]
@@ -138,7 +138,7 @@ verified evidence for `device-references`. For long queries, start with
 Report changed files, exact revision and uncommitted changes, source/vector
 provenance, commands actually run, failures and remaining device checks. Pass
 that same snapshot to `reviewer`, `security-auditor` and `verifier` as required.
-For security-critical work, record the model family actually used for review;
-a profile pin does not prove cross-family independence. Validate any formal
+Record the observed model and family or mark them unknown. Reviewers need
+separate sessions even when Auto selects the same model. Validate any formal
 records produced. A successful build grants no approval or production-readiness
 claim.

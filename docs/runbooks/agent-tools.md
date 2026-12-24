@@ -63,65 +63,38 @@ tool or if anyone gets a delete, move or project tool.
 profile and fails unless it is mapped to a role in
 `.github/control-plane/policies/tool-access.yaml`, lists only tools that role
 allows (a missing `tools` list fails, since Copilot then grants every tool),
-pins one model ID, sets a `reasoningEffort` the CLI accepts, and keeps its
-prompt under GitHub's 30,000 characters. A `models` priority list, if a
-profile adds one, must start with the `model` pin. Review roles must also set
-`modelPolicy: required` and use a different model family from every model the
-coding agents list. The gate checks declarations; the client still decides
-what an agent can actually do.
+uses `model: auto` without a fixed fallback, sets a supported `reasoningEffort`,
+and keeps its prompt under GitHub's 30,000 characters. Review profiles also
+declare `modelPolicy: required`. These checks cover declarations. They cannot
+prove which model ran or enforce session isolation.
 
 ### Models
 
-Every profile pins one model ID. ADR 0003 requires security-critical review
-from a different model family than the author's, so the two coding agents
-share OpenAI's `gpt-6-luna` and every review role uses another family. The
-[CI gate](#agents) checks that each review role declares a family the coding
-agents do not use; the shared `gpt-6-luna` pin itself is a convention.
+Use **Auto with Intelligence** for every role. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
+uses automatic selection. The [repository settings](../../.github/copilot/settings.json)
+select `model: auto` and `autoTier: intelligence` for new Copilot CLI sessions.
+The role's reasoning effort is a separate request. The underlying model can
+change. The dated runs below describe older configurations.
 
-| Agent | Pinned model | Family | `modelPolicy` | `reasoningEffort` | Model that ran (2026-11-03) |
-| --- | --- | --- | --- | --- | --- |
-| coordinator | `gpt-6-luna` (`gpt-5.6-luna` until 2026-11-17) | OpenAI | none | `low` | `gpt-5.6-luna`; the new pin has not run as coordinator |
-| planner | `gpt-6-luna` (`gpt-5.6-luna` until 2026-11-17) | OpenAI | none | `high` | `gpt-5.6-luna`; the new pin has not run as planner |
-| implementer | `gpt-6-luna` | OpenAI | none | `medium` | `gpt-6-luna` |
-| rust-coder | `gpt-6-luna` (no pin before) | OpenAI | none | `high` | `gpt-6-luna` after the pin; the session model, `claude-sonnet-5.5`, before it |
-| reviewer | `kimi-k3` | Moonshot AI | `required` | `high` | `kimi-k3` |
-| security-auditor | `claude-sonnet-5.5` (`claude-sonnet-4.6` before) | Anthropic | `required` | `high` | `claude-sonnet-5.5`; with the old pin, the same model as the session fallback |
-| verifier | `claude-haiku-5.5` (`claude-haiku-4.5` until 2026-11-17) | Anthropic | `required` | `medium` | `claude-haiku-4.5`; the new pin has not run on this account |
-| custom-agent-foundry | `claude-sonnet-5.5` (`claude-sonnet-4.6` before) | Anthropic | none | `medium` | `claude-sonnet-5.5`, as the session fallback for the old pin; not run again |
+For a fresh reviewer session with the same explicit settings, use
 
-**Reasoning effort.** Unset, an agent inherits the session's effort, up to
-`max`, when it runs on the session's model, so every profile sets one: `low`
-to route, `medium` for ordinary code and checks, `high` for plans, wallet code
-and the two reviews. Effort is paid as output tokens; GitHub's prices per
-million input/output tokens (2026-11-16): `gpt-6-luna` and `claude-haiku-5.5`
-$0.10/$0.50, `gpt-5.6-luna` $0.20/$1.20, `claude-haiku-4.5` $1.00/$5.00,
-`claude-sonnet-5.5` $2/$10, `kimi-k3` $3/$15. A level the model cannot honor
-falls back to the session's (CLI reference). The CLI also reads `models`, a
-priority list; no profile uses one, so an unavailable review pin fails closed
-under `--model <pin>` instead of moving to a dearer model.
+```fish
+copilot --agent reviewer --model auto --auto-tier intelligence
+```
 
-**What was wrong.** GitHub retired Claude Sonnet 4.6 from Copilot on 2026-09-01
-for most plans ([changelog](https://github.blog/changelog/2026-08-31-selected-github-copilot-models-deprecated)).
-Copilot then runs the agent on the session model and only writes
-`Warning: Custom agent "…" specifies model "…" which is not available; using "…" instead`
-to stderr. rust-coder had no pin at all, so a security audit of its signing code
-ran on the model that wrote it.
+`copilot` starts the CLI. `--agent reviewer` selects the reviewer profile,
+`--model auto` lets Copilot choose the model and `--auto-tier intelligence`
+requests the quality-focused routing preference. Use `--agent security-auditor`
+for a separate security audit and `--agent verifier` for an independent rerun.
+See the [CLI reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference).
 
-**`modelPolicy: required`** (camelCase, as the CLI reference spells it) is
-documented to refuse dispatch "rather than silently substituting an unauthored
-model". The review roles set it, but live (CLI 1.0.105, 2026-11-07) it changed
-nothing: dispatched as a subagent, an agent whose pin is unavailable is refused
-with or without it; started with `--agent`, it falls back with only the stderr
-warning. Passing the pin as the session model fails closed:
-`copilot --agent reviewer --model kimi-k3` exits 1 with
-`Model "…" from --model flag is not available` before any model call. Start
-review roles that way. The 1.0.83 changelog's spelling, `model-policy`, did
-nothing either.
-With the session model set to `Auto`, subagents always run on the resolved
-session model whatever their pin (CLI reference), so do not use `Auto` for
-security-critical review. After a run that matters, check stderr for `which is not available`, or the
-`model.call_start` events in `--output-format json` output. The `/model` picker
-shows which models the account has.
+Follow [ADR 0003](../decisions/0003-agent-operating-limits.md) even if the
+client chooses the same model for each role. Record the producer, session
+reference and reviewed revision. Use runtime evidence for the model and family.
+Record `unknown` for any identity the client does not expose. The configured
+value `auto` describes how Copilot chooses a model. Never use it as evidence
+of the model's identity. Keep implementation, review, audit and verification
+in independent sessions. Stop if the required independent check is missing.
 
 ### Hooks
 
@@ -413,8 +386,8 @@ Known limits that stay:
 
 - Starting several Copilot sessions at once breaks Basic Memory's handshake
   (see the live check record). Start them one at a time.
-- An agent started directly still falls back when its pin is unavailable;
-  start review roles with `--model <its pin>` (see [Models](#models)).
+- Auto can change models. Use separate sessions and record what the client
+  reports for each review (see [Models](#models)).
 
 `poppler-utils` is installed in `devbox` (2026-11-03): `pdftotext -layout <file> -`
 reads the vendor PDFs.

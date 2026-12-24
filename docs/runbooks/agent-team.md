@@ -82,9 +82,11 @@ a reviewer cannot waive it, and expiry cannot authorize it.
 Keep the planner separate from implementers. Assign independent code review,
 security audit (required for medium risk and above, and for files in an
 enabled review domain that names the security auditor), and verification; a
-producer cannot approve, audit or verify its own artifact. Use another model
-family for review where available, and record when that independence is
-unavailable. Give reviewers artifacts and criteria, not implementer scratch.
+producer cannot approve, audit or verify its own artifact. Use a separate
+session and producer for each check. Record the session and observed model
+and family, marking unavailable identities unknown. Same-family reviews are
+allowed under [ADR 0003](../decisions/0003-agent-operating-limits.md).
+Give reviewers the work and criteria without implementer scratch notes.
 
 Parallel implementers need disjoint write ownership. Each follows its assigned
 steps and sends a [handoff](../../.github/control-plane/contracts/examples/handoff.example.json)
