@@ -120,8 +120,9 @@ export function buildWalletContext(topic, root = ROOT) {
     "Add task-specific negative cases and independent expected results before code.",
     "",
     "Handoff: exact snapshot, changed behavior, checks actually run, remaining",
-    "unknowns and next role. Keep review and verification independent; record the",
-    "actual model family. The owner retains commits, publication and merges.",
+    "unknowns and next role. Use independent sessions for review and verification.",
+    "Record the observed model and family or mark them unknown.",
+    "The owner retains commits, publication and merges.",
   );
   return lines.join("\n");
 }

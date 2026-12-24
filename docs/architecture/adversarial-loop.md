@@ -35,10 +35,10 @@ or merge gate. Repository protections enforce only their configured checks.
 
 Two deployment rules reinforce the structure:
 
-- **Distinct model families.** Where available, review roles run on a
-  different model family than the implementer for the same task
-  (`producer.model` records it). Same-family self-review is the dominant
-  failure mode of agentic pipelines.
+- **Independent sessions.** A separate producer starts a fresh session for
+  each review, audit and verification. Record the observed model and family
+  or mark them unknown. [ADR 0003](../decisions/0003-agent-operating-limits.md)
+  permits the same family across roles. Independent tests remain essential.
 - **No shared memory across the adversarial boundary.** The reviewer does not
   see the implementer's reasoning, only its outputs and evidence. Rationale
   is persuasive; artefacts are checkable.

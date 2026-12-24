@@ -24,8 +24,8 @@ Security-focused code review for PRs, commits, and diffs.
   `github-actions-hardening`, plus `agentic-actions-auditor` when the workflow
   runs an AI agent. Wallet claims are checked against the `device-references`
   skill.
-- Security-critical review needs a model family different from the producer's
-  (`AGENTS.md`). State which model actually ran.
+- Use an independent reviewer in a fresh session even for security-critical
+  work. Record the model and family when observed or mark them unknown.
 
 ---
 

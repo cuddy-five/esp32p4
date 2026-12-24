@@ -110,7 +110,7 @@ unchanged (BIP174:544-546).
    and 7 cannot be built without them.
 3. Second task: key derivation, the ownership and change checks (rows 2, 5 and
    7) and signing, against the public BIP32, BIP39 and BIP84 vectors, with the
-   cross-family review ADR 0003 requires.
+   independent security review described in ADR 0003.
 4. Proof that it works with Knots: the pinned release on regtest, with the
    fork scheduled (`-testactivationheight=blake2b@<height>`), creates the PSBT,
    finalizes the result and accepts the transaction. Until a verifier runs

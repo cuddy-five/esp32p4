@@ -2,7 +2,7 @@
 name: custom-agent-foundry
 description: 'Expert at designing, validating, and registering custom agents, skills, and MCP toolsets for the esp32p4 adversarial control plane and #![no_std] Rust firmware'
 argument-hint: 'Describe the agent role, control-plane or ESP32-P4 firmware domain, required tools/MCPs, and handoff chain'
-model: claude-sonnet-5.5
+model: auto
 reasoningEffort: medium
 infer: false
 disable-model-invocation: true
@@ -59,9 +59,9 @@ When a user wants to create or upgrade a custom agent, start by understanding:
 - Include `include-custom-instructions: true` for repository workers so delegated CLI agents receive repository instructions. Verify direct and delegated use separately.
 - **MCP Integration**: Use `mcp_server_name/*` only when the service is actually configured and needed. Do not install or launch a server without the owner reviewing its setup plan. Do not attach unused MCP catalogs (ADR 0003).
 
-**Model Family Diversity & Separation of Duties (`AGENTS.md` & `state-machine.yaml`):**
+**Model Selection and Separation of Duties (`AGENTS.md` & `state-machine.yaml`):**
 - **Never Approve Your Own Work**: The role that produces a `plan`, code change, or `evidence` artifact MUST NEVER review, audit, verify, or merge it.
-- **Model Families**: For ordinary work, a separate same-family reviewer is acceptable if another family is unavailable. Security-critical work requires a different family; pause if unavailable. Verify actual model availability instead of assuming a configured name works.
+- Use Copilot Auto with Intelligence for every role. Reviews require different producers in separate sessions. Record the observed model and family or mark them unknown.
 - **No Shared Scratch Memory**: When handing off from `implementer` to `reviewer` or `security_auditor`, pass the exact relevant diff/snapshot, owner request, scope, checks and results; use `task`, `plan`, and `evidence` JSON only when explicitly requested—never the implementer's private chain-of-thought or persuasive rationale.
 
 **Registry & Linter Synchronization:**
@@ -113,8 +113,8 @@ If the agent is registered in `.agents.registry.json` (or a skill in `.skills.re
 name: role-name # Unique identifier (kebab-case matching filename)
 description: 'Brief, clear description shown in chat input and used for runtime selection (required)'
 argument-hint: 'Guidance text for users on required contract paths or issue numbers (optional)'
-model: gpt-6-luna # One model ID this account can use; an unavailable one silently becomes the session model
-modelPolicy: required # Review roles: declaration only; direct CLI launches also need explicit --model. See docs/runbooks/agent-tools.md#models
+model: auto
+modelPolicy: required # Include this declaration for review roles
 reasoningEffort: medium # Required by policy check: low for routing, medium by default, high for plans, wallet code and audits
 infer: true # Set false (and disable-model-invocation: true) for meta-agents or destructive tools requiring explicit invocation
 tools: ['read', 'search', 'github/*'] # Choose tools supported by the client

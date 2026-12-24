@@ -19,10 +19,10 @@ profiles:
   verifier: verifier
   custom-agent-foundry: foundry
 
-# ADR 0003: security-critical review needs a different model family than its
-# author. Review roles also set `modelPolicy: required`.
+# ADR 0003 requires independent producers in separate sessions for all reviews.
+# Copilot Student uses Auto. The repository selects Intelligence in Copilot settings.
 models:
-  coding_roles: [implementer]
+  required_model: auto
   review_roles: [reviewer, security_auditor, verifier]
 
 default_agent:

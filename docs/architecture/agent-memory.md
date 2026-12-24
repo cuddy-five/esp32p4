@@ -105,7 +105,7 @@ reasoning and conversation history. Verifiers use existing evidence to identify
 what to check, then rerun it. Reviewed artifacts and facts may cross boundaries;
 private reasoning may not. Preserve `producer.name`, `role`, `model` and run
 references when supplied. A new role label on the same agent is not independence.
-Use a distinct review model family where available; report the limitation otherwise.
+Use separate review sessions. Record the observed model and family or mark them unknown.
 
 Separate role directories help retrieval but are not a security boundary on a
 shared filesystem. A future dispatcher must construct role-specific packets;
