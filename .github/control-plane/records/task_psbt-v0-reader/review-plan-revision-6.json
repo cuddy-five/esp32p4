@@ -1,0 +1,97 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-plan-revision-6",
+  "created_at": "2026-12-23T23:51:12Z",
+  "producer": {
+    "kind": "agent",
+    "name": "reviewer",
+    "role": "reviewer"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-6",
+  "subject": {
+    "sha": "402703b7e3e4b606dc0480a04202ad86dfab5eaa"
+  },
+  "review_kind": "plan",
+  "verdict": "block",
+  "summary": "The plan resolves f-8 and the other substantive plan findings checked. The trusted-runtime cross-family precondition remains unmet, so this diagnostic review cannot satisfy the formal gate.",
+  "overseer_note": "Reviewed plan-revision-6.json against task.json and the prior plan reviews. The protocol test sequences are structurally appropriate: [2,2,1] can encode a left-branch subtree followed by a right leaf in DFS order; [2,1,2] cannot, because a depth-1 leaf cannot be followed in DFS order by a deeper leaf. The plan now tests both, rejects nonempty 0x06 key data, and otherwise does not introduce an unsupported rejection rule in the reviewed material. Findings f-1 through f-6 and f-8 are resolved in plan content; the runtime-family concern remains an unmet operational precondition (f-7), which the plan correctly keeps blocking. Planned implementation paths are within task scope; the fixture and README are read-only. Work counters and justified numeric thresholds are required before benchmarks, and owner plan approval precedes implementation. The reviewer could not independently access the pinned BIP source text and did not run tests or validate the schema. Actual runtime identities/families, live repository protections, and an enforced read-only shell boundary were not verified. This diagnostic review does not satisfy the formal cross-family gate. The review was returned against plan revision 6 at HEAD 402703b7e3e4b606dc0480a04202ad86dfab5eaa. No edits or comments were made.",
+  "confidence": 0.91,
+  "findings": [
+    {
+      "id": "f-7",
+      "severity": "high",
+      "category": "policy",
+      "message": "The trusted-runtime model/family evidence and required cross-family comparisons remain unavailable. The plan correctly makes this a blocking precondition, but this diagnostic review cannot clear it or count as the formal cross-family review.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-6.json",
+      "line": 21,
+      "suggestion": "Keep sensitive work and the formal review gate paused until trusted runtime evidence or an owner-authorized review route is provided. Do not infer identities."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "ac-1: Refuse malformed PSBTs, including known-key shapes, with named errors.",
+      "criterion_id": "ac-1",
+      "satisfied": true,
+      "notes": "The plan specifies the BIP371 0x06 empty key data, tuple framing, full consumption, and reconstructible DFS order, with positive and negative structural tests. The reviewer could not independently access the pinned BIP text."
+    },
+    {
+      "item": "ac-2: Preserve all map pairs, bytes, and order, including unknown and proprietary fields and global xpub.",
+      "criterion_id": "ac-2",
+      "satisfied": true,
+      "notes": "Requires complete ordered Map::pairs comparisons for every global, input, and output map, including repeated types, proprietary entries, global xpub, large unknown types, and u64::MAX."
+    },
+    {
+      "item": "ac-3: Enforce PSBT-size and input/output-count limits before reading maps, with boundary tests.",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "The plan retains the task criteria and requires all specified acceptance and inside/outside cases."
+    },
+    {
+      "item": "ac-4: Implement and test the specified first-signer policy refusals.",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "The task criteria remain unchanged; the acceptance step requires their specified cases."
+    },
+    {
+      "item": "ac-5: Report spent total, fee, and each output without claiming change.",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "The task criterion is retained and included in the required acceptance checks."
+    },
+    {
+      "item": "ac-6: Test every refusal with an inside and outside case based on the documented vector.",
+      "criterion_id": "ac-6",
+      "satisfied": true,
+      "notes": "The plan requires all task acceptance and inside/outside cases."
+    },
+    {
+      "item": "ac-7: Preserve and verify the pinned Knots fixture, provenance, hash, and vector behavior.",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "The fixture and provenance README are expressly read-only and excluded from files_touched; the task's hash and vector checks remain required."
+    },
+    {
+      "item": "ac-8: Test every vector prefix and every single-byte replacement; preserve source constraints.",
+      "criterion_id": "ac-8",
+      "satisfied": true,
+      "notes": "Requires 92,820 distinct substitutions across positions 0..363, every prefix, and retains the no-heap/no-unsafe and protected-file constraints."
+    },
+    {
+      "item": "ac-9: Run required checks and compare the unified-sighash checker result with main.",
+      "criterion_id": "ac-9",
+      "satisfied": true,
+      "notes": "The verification step lists the checks and comparison against main at its recorded base SHA."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}

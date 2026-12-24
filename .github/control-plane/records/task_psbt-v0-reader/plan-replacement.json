@@ -1,0 +1,102 @@
+{
+  "contract": "plan",
+  "schema_version": "1.0.0",
+  "id": "plan_psbt-v0-reader-2",
+  "created_at": "2026-12-23T23:20:45Z",
+  "producer": {
+    "kind": "agent",
+    "name": "planner",
+    "role": "planner"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "supersedes": "plan_psbt-v0-reader-1",
+  "summary": "Replacement proposal for the accepted high-risk PSBT v0 reader task, based on PR #42 head 038b0a565d7aac97a8126675a3e3f3fe2d2a66cf (local HEAD matches) and its main base 209209dd35e070618b44472f19b57feb1eec5fc4. The PR already contains the psbt, script and policy modules, crate exports/documentation, the pinned Knots PSBT fixture, provenance and its fixture-hash test. Do not reimplement those features. The remaining production correction is in psbt.rs: the current bounded CompactSize reader also caps key-type identifiers, although BIP 174 §Specification defines keytype as a minimally encoded CompactSize unsigned integer and separately defines keylen and valuelen as lengths. Keep the 0x02000000 ceiling for length fields, but not for key types; test an unknown key type above that value and at u64::MAX. The PR currently lacks the planned PSBT/policy boundary suites, map-preservation assertions, full Knots-vector behavior checks and an explicit unified-sighash comparison against main. The main-base unified_sighash.json SHA-256 is 5c5e95fc1ab8ef9ce6b3cb6e76b8c74a987d182ebd01d8e2b98b6d0fbb26f630 and it is unchanged in the PR; the independent checker itself was not run. Add the missing tests and independent verification while retaining every criterion ac-1 through ac-9 and the original task scope. Primary evidence: https://github.com/bitcoin/bips/blob/ada341963ab3916e74c98e6de4ba48babc024a75/bip-0174.mediawiki#specification . The existing review-plan.json remains unchanged and requests changes to the superseded plan; this proposed replacement has not been reviewed or approved.",
+  "status": "proposed",
+  "steps": [
+    {
+      "id": "key-type-bound",
+      "description": "Addresses review finding f-1. Correct only key-type decoding in firmware/wallet-core/src/psbt.rs. BIP 174 §Specification calls keytype a minimally encoded CompactSize unsigned integer; its definitions of keylen and valuelen are the length fields. The specification does not impose the transaction MAX_SIZE ceiling on keytype. The current Reader::compact_size applies that ceiling to both lengths and keytype. Preserve shortest-form validation and the 0x02000000 bound for lengths, while decoding keytype over the CompactSize u64 range. Keep unknown key types unchecked and preserved. Add regression cases for 0x02000001 and u64::MAX as unknown types; they must parse and remain observable through Map::pairs. Do not change transaction parsing or the accepted size limits.",
+      "kind": "implement",
+      "role": "implementer",
+      "files_touched": [
+        "firmware/wallet-core/src/psbt.rs",
+        "firmware/wallet-core/tests/psbt_policy.rs"
+      ],
+      "tests": [
+        "cargo test --manifest-path firmware/Cargo.toml -p wallet-core --locked"
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "acceptance-test-coverage",
+      "description": "Addresses review finding f-2 and closes the missing acceptance tests without rebuilding the already-present PSBT, script-classification or policy implementations. Add PSBT parser tests for every named ac-1 refusal/error and each known BIP174/BIP371 key-data/value shape at its valid form and just outside it, plus canonical/noncanonical CompactSize lengths, the length ceiling, duplicates in each map kind, missing maps and trailing bytes. Add script tests for all five exact templates and the required short, long, altered-opcode and witness-version negatives. Add policy tests for parse-error mapping and first-refusal order. Create tests/psbt_policy.rs with a test-only builder based on the unchanged independently checked 364-byte vector documented in plan_psbt-v0-reader-1 (one 100,000-sat P2WPKH input; 60,000- and 39,000-sat outputs; 1,000-sat fee). Assert the exact Checked totals/payments and no change claim. Cover each ac-1, ac-3 and ac-4 refusal with an inside case and an outside case changed in one documented field, including limits at and just over 65,536 bytes, 16/17 inputs and outputs, amount/total bounds, and fee bounds; prove 17-input/output transactions are refused before the corresponding maps are read. Expand tests/psbt_vectors.rs to parse the existing pinned rpc_psbt.json: retain its hash test, require every valid vector except the zero-input vector to parse, and require every base64-decodable invalid and invalid_with_msg vector to be refused by policy::check. Add ac-2 assertions across global, input and output maps for original pair order and exact key_data/value bytes, including a global xpub, proprietary fields, repeated types with distinct keys and unknown types above 0x02000000; also assert Psbt::bytes() is unchanged. Add the ac-8 no-panic sweeps over every prefix of every vector and each single-byte xor-0xff change of the base vector. Do not modify the fixture or provenance file, add dependencies, use unsafe/heap allocation, alter workspace lints, or touch sighash.rs or its fixture.",
+      "kind": "test",
+      "role": "implementer",
+      "files_touched": [
+        "firmware/wallet-core/src/psbt.rs",
+        "firmware/wallet-core/src/script.rs",
+        "firmware/wallet-core/src/policy.rs",
+        "firmware/wallet-core/tests/psbt_vectors.rs",
+        "firmware/wallet-core/tests/psbt_policy.rs"
+      ],
+      "tests": [
+        "cargo test --manifest-path firmware/Cargo.toml -p wallet-core --locked",
+        "The focused suite must verify ac-1 through ac-8, including exact named refusal reasons, one-field inside/outside cases, map order and bytes, fixture behavior and no-panic sweeps."
+      ],
+      "depends_on": [
+        "key-type-bound"
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "independent-verification",
+      "description": "Addresses review finding f-3. At the exact reviewed PR commit, an independent verifier checks all task acceptance criteria, scope and source constraints; confirms the pinned Knots fixture provenance and hashes; and runs the listed checks independently. For ac-9, capture the main SHA and reviewed HEAD SHA, then run the same unified_sighash_check.py against the fixture from each revision (use clean detached worktrees or equivalent read-only snapshots). Record both checker revisions, fixture hashes, stdout and exit statuses; require exact equality of stdout and successful exit status, not merely that the PR-side run succeeds. Confirm sighash.rs and unified_sighash.json are unchanged from main. Keep the code reviewer and security auditor separate from the implementer; the security audit must be by a model family different from the implementer's under ADR 0003. Report any check not run and why. This does not grant approval.",
+      "kind": "verify",
+      "role": "verifier",
+      "depends_on": [
+        "acceptance-test-coverage"
+      ],
+      "tests": [
+        "cargo test --manifest-path firmware/Cargo.toml -p wallet-core --locked",
+        "bash scripts/gates/firmware-check.sh",
+        "npm test",
+        "git diff --check",
+        "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+        "Run that checker at both a captured main SHA and the reviewed PR SHA; compare and record exact stdout, exit status, checker revision and fixture hash for ac-9."
+      ],
+      "risk": "high",
+      "reversible": true
+    }
+  ],
+  "assumptions": [
+    "The accepted scope remains exactly task_psbt-v0-reader: firmware/wallet-core/src/** and firmware/wallet-core/tests/**, with its forbidden paths and all nine acceptance criteria unchanged.",
+    "BIP 174 §Specification at the pinned bitcoin/bips revision is the primary authority for keytype semantics. Its keytype is minimally encoded CompactSize unsigned integer; the task's 0x02000000 limit applies to lengths, not that identifier. The current tx.rs MAX_SIZE check is a length/count bound and is not authority to restrict PSBT key types.",
+    "The PR #42 head and base SHAs recorded in the summary are the live values observed during planning. Recheck the PR head and current main SHA before implementation or verification.",
+    "The implementation modules are present in the PR head but acceptance checks have not been run in this planning work. Their presence is not evidence that the task is complete."
+  ],
+  "open_questions": [
+    {
+      "question": "Are GitHub rulesets and branch protections currently enforced for this repository? The live settings queries returned non-JSON errors, so enforcement was not verified.",
+      "blocking": false,
+      "default_if_unanswered": "Do not claim live enforcement; the coordinator/owner verifies settings separately before relying on them. This does not waive required independent review or human approval."
+    }
+  ],
+  "rollback_strategy": "Revert only the separate remediation commit(s) created under this plan to restore the current PR head; do not remove or rewrite the already-present task implementation or accepted task records. If the key-type interpretation or any acceptance check conflicts with the pinned primary specification or task, stop and report the evidence rather than weakening the criterion or expanding scope.",
+  "verification_strategy": "The planner did not run tests. The implementer runs focused PSBT tests and the firmware gate; the independent verifier reruns the acceptance checks at the reviewed commit, plus npm test and git diff --check. The verifier compares the independent unified-sighash checker result on a captured main snapshot and the reviewed PR snapshot, recording both revisions, fixture hashes, outputs and exit statuses. Code review, a separate security audit from a different model family than the implementer, and independent verification remain pending. PR #42 is open; the existing review-plan.json requests changes for plan_psbt-v0-reader-1 and is not approval of this replacement. Human approval remains required before implementation under the high-risk task policy and before merge.",
+  "estimated_budget": {
+    "usd": 3,
+    "wall_clock_seconds": 14400
+  },
+  "approvals_required": [
+    {
+      "approver": "human",
+      "reason": "The task is high risk and requires owner approval before implementation and merge. This replacement is proposed only; no plan or merge approval has been granted."
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-plan-revision-5",
+  "created_at": "2026-12-23T23:46:23Z",
+  "producer": {
+    "kind": "agent",
+    "name": "reviewer",
+    "role": "reviewer"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-5",
+  "subject": {
+    "sha": "e4695158732f87eb2455ca605bf2f13528ba0290"
+  },
+  "review_kind": "plan",
+  "verdict": "block",
+  "summary": "Not ready for owner plan approval: the ac-1 BIP371 output-tree specification and tests omit two stated requirements—no key data and depth-first-search tuple ordering. Separately, the plan correctly makes trusted-family preflight blocking, but this review cannot satisfy that operational cross-family gate because actual runtime family evidence is unavailable.",
+  "overseer_note": "Reviewed the uncommitted .github/control-plane/records/task_psbt-v0-reader/plan-revision-5.json against task.json and all prior plan reviews, especially review-plan-revision-4.json. The reviewed plan is untracked at repository HEAD e4695158732f87eb2455ca605bf2f13528ba0290; the tracked diff is empty. The planned implementation paths stay within task scope; the Knots fixture and provenance README are explicitly read-only and excluded from files_touched. The plan resolves the prior findings on exact Map::pairs comparisons, thresholds approved before measurements, actual parser-work counters, remediation/escalation, ac-8 substitutions, and comparison with main. I checked the pinned BIP371 and BIP341 source sections: BIP371 requires PSBT_OUT_TAP_TREE to have no key data and its tuples to be in depth-first-search order; BIP341 gives the stated 33+32*m control-block size rule. The current plan does not specify or test the two BIP371 output-tree requirements, so ac-1 remains incomplete independent of the family precondition. The rollback strategy is realistic. Actual runtime family identity is not exposed here; I infer none, and this review must not be counted as satisfying the plan's operational cross-family gate. No tests or schema validation were run; no files or comments were written. The shell's read-only enforcement and live repository protection settings were not verified. One initial oversized source query was automatically spooled by the tool to /tmp; a narrower read-only query provided the cited source check.",
+  "confidence": 0.91,
+  "findings": [
+    {
+      "id": "f-8",
+      "severity": "high",
+      "category": "correctness",
+      "message": "The BIP371 output 0x06 description gives tuple framing and full consumption, but omits that the field has no key data and that tuples must be in depth-first-search order. The listed tests cover tuple framing and truncation, but not nonempty key data or incorrectly ordered tuples. BIP371 states both requirements; omitting them leaves a known-key shape gap under ac-1.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-5.json",
+      "line": 61,
+      "suggestion": "Specify empty key data and BIP371 depth-first-search ordering for output 0x06, and test both rejection of nonempty key data and valid versus incorrectly ordered tree tuples. These are pinned BIP371 requirements, not additional guessed rules."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "ac-1: Parser refusals include known-key shapes with planned remediation and tests.",
+      "criterion_id": "ac-1",
+      "satisfied": false,
+      "notes": "The 0x16/0x07 derivation, 0x15 script-path field, BIP341 control-block lengths, and output-tree tuple framing are specified. Output 0x06 key-data emptiness and required DFS ordering are missing; see f-8."
+    },
+    {
+      "item": "ac-2: Unknown/proprietary fields and global xpub retain exact pair bytes and order.",
+      "criterion_id": "ac-2",
+      "satisfied": true,
+      "notes": "Direct full ordered Map::pairs comparisons are required for every global, input, and output map, including repeated key types, proprietary entries, global xpub, unknown types above the length ceiling, and u64::MAX."
+    },
+    {
+      "item": "ac-3: PSBT size and input/output limits are tested at and beyond their bounds, including refusal before map reads.",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "The plan requires all task acceptance and inside/outside cases, retaining the task's bound, over-bound, and pre-map-read requirements."
+    },
+    {
+      "item": "ac-4: Policy refusals return the named reason and are tested.",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "The task criteria are retained and the acceptance-test step requires their specified cases."
+    },
+    {
+      "item": "ac-5: Checked reports totals, fee, and every output without claiming change.",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "The task criterion is retained and included in the planned acceptance checks."
+    },
+    {
+      "item": "ac-6: Each refusal has an inside and outside case based on the documented vector.",
+      "criterion_id": "ac-6",
+      "satisfied": true,
+      "notes": "The plan explicitly requires all inside/outside cases specified by task ac-1..ac-9."
+    },
+    {
+      "item": "ac-7: The pinned Knots fixture, provenance, hash, and vector behavior are checked.",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "Fixture provenance/hash checks are retained, and both fixture files are expressly read-only and excluded from planned changes."
+    },
+    {
+      "item": "ac-8: Prefix and every single-byte-change no-panic tests and source constraints are retained.",
+      "criterion_id": "ac-8",
+      "satisfied": true,
+      "notes": "The plan specifies every prefix and all 92,820 distinct single-byte substitutions, while retaining the no-heap/no-unsafe and protected-file constraints."
+    },
+    {
+      "item": "ac-9: Required checks run and the unified-sighash checker result matches main.",
+      "criterion_id": "ac-9",
+      "satisfied": true,
+      "notes": "The verification step lists the required checks and explicitly compares the checker result and exit status against main."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}

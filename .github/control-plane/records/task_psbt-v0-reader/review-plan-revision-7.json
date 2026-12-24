@@ -1,0 +1,113 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-plan-revision-7-eed93436",
+  "created_at": "2026-12-24T03:13:19Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/independent-plan-reviewer",
+    "role": "reviewer",
+    "model": "GPT-6"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "annotations": {
+    "model_family": "GPT",
+    "identity_basis": "The session identifies Codex as based on GPT-6. Exact served variant and provider routing are unknown. No model identity was inferred from Copilot Auto or a profile.",
+    "independence": "Separate read-only reviewer session /root/plan_review, distinct from codex/planner. The coordinator supplied the owner's 2026-12-23 authorization for independent same-family reviews on PR #42, including security. No cross-family claim is made.",
+    "source_141": "https://raw.githubusercontent.com/bitcoin/bips/ada341963ab3916e74c98e6de4ba48babc024a75/bip-0141.mediawiki#L39-L59",
+    "source_174": "https://raw.githubusercontent.com/bitcoin/bips/ada341963ab3916e74c98e6de4ba48babc024a75/bip-0174.mediawiki",
+    "source_341": "https://raw.githubusercontent.com/bitcoin/bips/ada341963ab3916e74c98e6de4ba48babc024a75/bip-0341.mediawiki#L68",
+    "source_371": "https://raw.githubusercontent.com/bitcoin/bips/ada341963ab3916e74c98e6de4ba48babc024a75/bip-0371.mediawiki#L46-L145",
+    "source_knots": "https://raw.githubusercontent.com/bitcoinknots/bitcoin/a7c4617524c334f542484bfef3919b9f12573840/test/functional/data/rpc_psbt.json",
+    "prior_f_1": "Resolved. Canonical full-u64 identifiers are separate from bounded lengths. The plan authorizes confirmed shape repairs and describes BIP371 derivation, control-block and tree grammar with negative tests.",
+    "prior_f_2": "Resolved. Complete ordered map comparisons, all 92,820 distinct substitutions and realistic hostile-work measurements address the earlier findings with this local ID.",
+    "prior_f_3": "Resolved. Compare checker output and exit status to main, measure adversarial map work, and leave the fixture and provenance README read-only.",
+    "prior_f_4": "Resolved through the owner's authorized review route. Distinct producers and sessions remain required at each stage.",
+    "prior_f_5": "Resolved. Every global, input and output map gets direct, complete Map::pairs comparisons of type, key data and value in original order.",
+    "prior_f_6": "Resolved in the plan. The independent auditor must justify and record numeric limits before measurement. Count comparisons, key bytes examined, reparsed pairs, revisited bytes and peak stack. Unproven or exceeded limits require remediation or escalation.",
+    "prior_f_7": "Resolved for this review through the owner-authorized same-family route. Future roles must independently demonstrate separation and record available identity evidence.",
+    "prior_f_8": "Resolved. Empty output 0x06 key data and reconstructible depth-first tuples are explicit. [2,2,1] closes a subtree and then the root. [2,1,2] leaves the first subtree incomplete."
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-7",
+  "subject": {
+    "sha": "eed9343638a37123367b824930c8d0f00c3cea8b",
+    "pull_request": {
+      "number": 42,
+      "url": "https://github.com/cuddy-five/esp32p4/pull/42",
+      "head_ref": "psbt-v0-reader",
+      "head_sha": "eed9343638a37123367b824930c8d0f00c3cea8b",
+      "base_ref": "main",
+      "base_sha": "46bb66d001c18896c54550baccb3827b5b56377b"
+    }
+  },
+  "review_kind": "plan",
+  "verdict": "approve",
+  "summary": "Revision 7 addresses the earlier objections and gives a testable repair for the eight witness-serialized previous transactions. All seven planned implementation paths are allowed. The checklist evaluates the plan's coverage only. The owner still decides whether implementation may proceed.",
+  "overseer_note": "I reviewed the committed revision 7 plan against the task, all six earlier plan reviews, ADR 0004 and pinned BIPs 141, 174, 341 and 371. I independently checked the public Knots file against the committed fixture, decoded all 20 valid examples and verified the transaction IDs and output indices of all nine included previous transactions. Eight use witness serialization at exactly the listed indices. Only index 5 has zero inputs. The plan preserves the stricter rule for the unsigned transaction. The task and plan passed schema validation. The host status command lacked GitHub authentication. The public API showed zero comments, and the devbox task status command confirmed planning, reviewer next and zero repair rounds used. GitHub showed task-gate failing at this head. An initial web result extraction failed, so I fetched the exact source revisions directly over HTTPS. I made no edits or external comments. I did not review implementation code, reproduce the earlier 11-pass parser result, run firmware or acceptance tests, measure device behavior, verify live protection settings or establish remaining paid budget. The auditor must still justify numeric work and stack limits before measurements. The owner must separately approve this plan before implementation and later decide whether to merge the reviewed head.",
+  "confidence": 0.96,
+  "findings": [],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "The plan covers named parser refusals, recognized field shapes and previous-transaction checks.",
+      "satisfied": true,
+      "notes": "BIP174 lines 102 and 156 distinguish the old-format unsigned transaction from a full previous transaction. BIP141 lines 39–59 support calculating the latter's transaction ID without witness framing. BIP341 line 68 and BIP371 lines 46–145 support the planned shape tests, including output derivation 0x07 at lines 141–145."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "The plan tests preservation of every map and its original pair order and bytes.",
+      "satisfied": true,
+      "notes": "Direct comparisons cover repeated types with distinct key data, proprietary fields, global xpub, unknown types above 0x02000000 and u64::MAX. BIP174 line 69 requires minimal type encoding."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "The plan retains early size and count checks at and beyond each limit.",
+      "satisfied": true,
+      "notes": "The unchanged task requires rejection above 65,536 bytes before reading and above 16 inputs or outputs before reading their maps. The plan incorporates all boundary cases."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "The plan retains each named policy refusal and permits confirmed policy repairs.",
+      "satisfied": true,
+      "notes": "The plan preserves the task's script, hash type, spent-output consistency, signing-state and monetary rules. The previous-transaction repair shares checked outpoint and spent-output handling."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "The plan tests the spending summary without claiming change.",
+      "satisfied": true,
+      "notes": "It requires total spent, fee, every output index, kind, script bytes and amount. Ownership and change decisions remain deferred."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Every refusal requires a documented inside and outside test pair.",
+      "satisfied": true,
+      "notes": "The acceptance step requires exact refusal reasons and comments identifying the single changed field against the documented base."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "The fixture, provenance and required vector results are preserved.",
+      "satisfied": true,
+      "notes": "The committed fixture matched upstream byte for byte, blob 1ccc5e0ba0c1945f243dbedbcc6163b5a202a08d and SHA-256 898f22ccc12e2f1f5b4476eb5e742d6fe180b9a38d60c844470d5d72884b140e. Independent decoding confirmed 40 of 41 invalid entries, excluding only invalid[18], plus two invalid_with_msg payloads. Of 20 valid entries, only index 5 had zero inputs. Indices 0, 2, 6, 7, 10, 11, 12 and 13 contained witness-serialized previous transactions. The plan demands 19 successful parses without a broad BadValue exception."
+    },
+    {
+      "criterion_id": "ac-8",
+      "item": "The plan covers exhaustive prefix and one-byte mutation tests, resource checks and protected paths.",
+      "satisfied": true,
+      "notes": "The 364-byte base gives 364 × 255 = 92,820 distinct replacements. The plan retains no heap, unsafe code, new dependencies or lint changes, protects the sighash files, and gates hostile-work measurements on prior auditor thresholds."
+    },
+    {
+      "criterion_id": "ac-9",
+      "item": "The required gates and baseline checker comparison are explicit.",
+      "satisfied": true,
+      "notes": "The independent verifier must run the firmware gate, npm test, git diff --check and the unified-sighash checker on the reviewed snapshot, then compare checker output and exit status with recorded main."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}
