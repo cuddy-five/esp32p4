@@ -161,6 +161,32 @@ impl<'a> Reader<'a> {
         }
         Ok(value)
     }
+
+    fn compact_key_type(&mut self) -> Result<u64, PsbtError> {
+        let first = *self.take(1)?.first().ok_or(PsbtError::Truncated)?;
+        let (value, smallest) = match first {
+            0xfd => {
+                let b = self.take(2)?;
+                let b: [u8; 2] = b.try_into().map_err(|_| PsbtError::Truncated)?;
+                (u64::from(u16::from_le_bytes(b)), 0xfd)
+            }
+            0xfe => {
+                let b = self.take(4)?;
+                let b: [u8; 4] = b.try_into().map_err(|_| PsbtError::Truncated)?;
+                (u64::from(u32::from_le_bytes(b)), 0x1_0000)
+            }
+            0xff => {
+                let b = self.take(8)?;
+                let b: [u8; 8] = b.try_into().map_err(|_| PsbtError::Truncated)?;
+                (u64::from_le_bytes(b), 0x1_0000_0000)
+            }
+            small => (u64::from(small), 0),
+        };
+        if value < smallest {
+            return Err(PsbtError::NonCanonicalSize);
+        }
+        Ok(value)
+    }
 }
 
 type PairParts<'a> = (u64, &'a [u8], &'a [u8], &'a [u8], &'a [u8]);
@@ -174,7 +200,7 @@ fn read_pair(bytes: &[u8]) -> Result<PairParts<'_>, PsbtError> {
     let key_len = usize::try_from(key_len).map_err(|_| PsbtError::OversizedLength)?;
     let key = reader.take(key_len)?;
     let mut key_reader = Reader { rest: key };
-    let key_type = key_reader.compact_size()?;
+    let key_type = key_reader.compact_key_type()?;
     let key_data = key_reader.rest;
     let value_len = reader.compact_size()?;
     let value_len = usize::try_from(value_len).map_err(|_| PsbtError::OversizedLength)?;
@@ -212,6 +238,98 @@ fn parse_map<'a>(mut rest: &'a [u8], map: MapRef) -> Result<(Map<'a>, &'a [u8]),
     let map_len = consumed.checked_sub(1).ok_or(PsbtError::Truncated)?;
     let bytes = start.get(..map_len).ok_or(PsbtError::Truncated)?;
     Ok((Map { bytes }, rest))
+}
+
+fn valid_taproot_hash_value(value: &[u8]) -> bool {
+    let Some((count, count_size)) = compact_size_at(value) else {
+        return false;
+    };
+    let Some(hash_bytes) = count.checked_mul(32) else {
+        return false;
+    };
+    let Some(after_hashes) = count_size
+        .checked_add(hash_bytes)
+        .and_then(|n| n.checked_add(4))
+    else {
+        return false;
+    };
+    let Some(path) = value.get(after_hashes..) else {
+        return false;
+    };
+    path.len() % 4 == 0
+}
+
+fn valid_tap_tree(value: &[u8]) -> bool {
+    let mut position = 0usize;
+    let mut stack = [0u8; 256];
+    let mut stack_len = 0usize;
+    let mut leaves = 0usize;
+
+    while position < value.len() {
+        let Some(&depth) = value.get(position) else {
+            return false;
+        };
+        position = position.saturating_add(1);
+        position = position.saturating_add(1);
+        let Some(rest) = value.get(position..) else {
+            return false;
+        };
+        let Some((script_len, compact_len)) = compact_size_at(rest) else {
+            return false;
+        };
+        let Some(after_len) = compact_len.checked_add(script_len) else {
+            return false;
+        };
+        let Some(after_leaf) = position.checked_add(after_len) else {
+            return false;
+        };
+        if after_leaf > value.len() {
+            return false;
+        }
+
+        if stack_len >= stack.len() {
+            return false;
+        }
+        if let Some(slot) = stack.get_mut(stack_len) {
+            *slot = depth;
+        } else {
+            return false;
+        }
+        stack_len = stack_len.saturating_add(1);
+        leaves = leaves.saturating_add(1);
+
+        loop {
+            if stack_len < 2 {
+                break;
+            }
+            let Some(&top) = stack.get(stack_len.saturating_sub(1)) else {
+                return false;
+            };
+            let Some(&previous) = stack.get(stack_len.saturating_sub(2)) else {
+                return false;
+            };
+            if top != previous {
+                break;
+            }
+            if top == 0 {
+                return false;
+            }
+            stack_len = stack_len.saturating_sub(2);
+            let parent = top.saturating_sub(1);
+            if stack_len >= stack.len() {
+                return false;
+            }
+            if let Some(slot) = stack.get_mut(stack_len) {
+                *slot = parent;
+            } else {
+                return false;
+            }
+            stack_len = stack_len.saturating_add(1);
+        }
+        position = after_leaf;
+    }
+
+    leaves > 0 && stack_len == 1 && stack.first().copied().unwrap_or(u8::MAX) == 0
 }
 
 fn check_shape(
@@ -273,10 +391,12 @@ fn check_shape(
             0x13 => bad(value.len() == 64 || value.len() == 65, key_data.is_empty()),
             0x14 => bad(value.len() == 64 || value.len() == 65, key_data.len() == 64),
             0x15 => bad(
-                true,
-                key_data.len() >= 33 && key_data.len().checked_sub(33).is_some_and(|n| n % 32 == 0),
+                !value.is_empty(),
+                key_data.len() >= 33
+                    && key_data.len() <= 33usize.saturating_add(32usize.saturating_mul(128))
+                    && key_data.len().checked_sub(33).is_some_and(|n| n % 32 == 0),
             ),
-            0x16 => bad(true, key_data.len() == 32),
+            0x16 => bad(valid_taproot_hash_value(value), key_data.len() == 32),
             0x17 | 0x18 => bad(value.len() == 32, key_data.is_empty()),
             _ => Ok(true),
         },
@@ -287,8 +407,8 @@ fn check_shape(
                 key_data.len() == 33 || key_data.len() == 65,
             ),
             0x05 => bad(value.len() == 32, key_data.is_empty()),
-            0x06 => bad(!value.is_empty(), key_data.is_empty()),
-            0x07 => bad(true, key_data.len() == 32),
+            0x06 => bad(valid_tap_tree(value), key_data.is_empty()),
+            0x07 => bad(valid_taproot_hash_value(value), key_data.len() == 32),
             _ => Ok(true),
         },
     }
@@ -449,5 +569,54 @@ impl<'a> Psbt<'a> {
         Some(Map {
             bytes: self.outputs.get(index)?,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_shape;
+    use super::{valid_tap_tree, valid_taproot_hash_value, MapRef, PsbtError};
+
+    #[test]
+    fn bip371_hash_value_accepts_zero_and_multiple_hashes() {
+        assert!(valid_taproot_hash_value(&[0, 0, 0, 0, 0]));
+        let mut with_hashes = [0u8; 37];
+        with_hashes[0] = 1;
+        assert!(valid_taproot_hash_value(&with_hashes));
+        assert!(!valid_taproot_hash_value(&[0, 0, 0]));
+        assert!(!valid_taproot_hash_value(&[0xfd, 0x00, 0x00]));
+    }
+
+    #[test]
+    fn bip371_control_block_and_leaf_hash_shapes() {
+        assert_eq!(
+            check_shape(MapRef::Input(0), 0x15, &[0u8; 33], &[0xc0],),
+            Ok(true),
+        );
+        assert_eq!(
+            check_shape(MapRef::Input(0), 0x15, &[0u8; 32], &[0xc0]),
+            Err(PsbtError::BadKeyData {
+                map: MapRef::Input(0),
+                key_type: 0x15,
+            }),
+        );
+        assert_eq!(
+            check_shape(MapRef::Input(0), 0x16, &[0u8; 32], &[0, 0, 0, 0, 0]),
+            Ok(true),
+        );
+    }
+
+    #[test]
+    fn bip371_tap_tree_rejects_non_reconstructible_depths() {
+        let branching = [2, 0xc0, 1, 0xaa, 2, 0xc0, 1, 0xbb, 1, 0xc0, 1, 0xcc];
+        assert!(valid_tap_tree(&branching));
+        let right_branching = [1, 0xc0, 1, 0xaa, 2, 0xc0, 1, 0xbb, 2, 0xc0, 1, 0xcc];
+        assert!(valid_tap_tree(&right_branching));
+
+        let non_reconstructible = [2, 0xc0, 1, 0xaa, 1, 0xc0, 1, 0xbb, 2, 0xc0, 1, 0xcc];
+        assert!(!valid_tap_tree(&non_reconstructible));
+        assert!(valid_tap_tree(&[0, 0xc0, 1, 0xaa]));
+        assert!(!valid_tap_tree(&[]));
+        assert!(!valid_tap_tree(&[0, 0xc0]));
     }
 }
