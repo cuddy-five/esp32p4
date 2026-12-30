@@ -6,14 +6,16 @@
 //! * [`psbt`] reads PSBT version 0 structure.
 //! * [`script`] classifies the output script kinds the signer accepts.
 //! * [`policy`] applies the first-signer policy.
+//! * [`origin`] inspects untrusted mainnet BIP84 claims one at a time.
 //!
-//! Nothing here holds a key or signs. The crate is `no_std` and uses no heap,
+//! Nothing here holds a private key or signs. The crate is `no_std` and uses no heap,
 //! so the same code runs on the chip and in host tests. Every function that
 //! reads outside data returns an error instead of panicking.
 //! [`policy::check`] is the only entry point a signer may use; [`psbt::Psbt::parse`]
 //! checks structure alone and does not apply the signing policy.
 #![no_std]
 
+pub mod origin;
 pub mod policy;
 pub mod psbt;
 pub mod script;
