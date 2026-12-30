@@ -167,11 +167,11 @@ untracked files or prove behavior. These checks do not replace the Rust gate.
 - The implementer supplies the exact commit, or a digest of the uncommitted
   snapshot, plus actual check results and source pins. Separate code review,
   security audit and verification examine that same work.
-- Signing and key-handling work require review from another model family under
-  [ADR 0003](../decisions/0003-agent-operating-limits.md). Record the actual
-  model and family, not just the provider or configured profile. Follow the
-  [model launch guidance](agent-tools.md#models); a profile pin alone has not
-  prevented fallback. Paid evaluation requires applicable owner authorization.
+- Use [Auto with Intelligence](agent-tools.md#models) for all Copilot roles.
+  Signing and key handling still need independent security review. Record each
+  session and producer, and the observed model and family or `unknown`, under
+  [ADR 0003](../decisions/0003-agent-operating-limits.md). Paid evaluation
+  requires applicable owner authorization.
 - Stop the dependent work when a source conflicts, a policy choice is missing,
   a vector disagrees, the target is unverified, or a required review is absent.
   Continue unrelated authorized work; report the blocker and its owner.

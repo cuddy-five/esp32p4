@@ -118,9 +118,16 @@ export function checkAgentProfiles({ agentsDir, toolAccessFile }) {
     if (!names.includes(name)) fail(toolAccessFile, `/profiles/${name}`, `no profile ${name}.agent.md`);
   }
 
-  // ADR 0003: security-critical review needs a different model family than its author.
-  // Every listed model counts: a fallback is a model the agent may run on.
   const models = policy.models ?? {};
+  // A shared routing choice applies to every role, including any fallback list.
+  if (models.required_model !== undefined) {
+    for (const { file, header } of profiles) {
+      if (header.model !== models.required_model || authoredModels(header).some((m) => m !== models.required_model)) {
+        fail(file, "/model", `all profiles must use only "${models.required_model}"`);
+      }
+    }
+  }
+  // Other consumers can still require family separation by listing coding_roles.
   const coders = profiles.filter((p) => (models.coding_roles ?? []).includes(p.role));
   for (const p of profiles.filter((q) => (models.review_roles ?? []).includes(q.role))) {
     // The CLI reference spells it modelPolicy; a probe showed the kebab-case `model-policy` has no effect.

@@ -73,7 +73,7 @@ Step-by-step description:
 
 - Human overseer bottleneck: High-risk tasks and every PR merge require explicit human intervention. If the overseer is unresponsive, the pipeline stalls at `awaiting_approval` ([docs/runbooks/overseer.md](../../docs/runbooks/overseer.md)).
 - Manual vs. automated control gap: While contracts, state machine definitions, and policies are fully specified, the automated dispatcher is not yet running in GitHub Actions; the team operates manually ([PROJECT.md](../../PROJECT.md)).
-- Review independence: use a separate reviewer. Ordinary work permits the same model family when another is unavailable; security-critical review requires a different family.
+- Review independence requires a separate producer and session even when Auto chooses the same model.
 
 ### 6) Evidence
 
@@ -112,7 +112,7 @@ Incoming Task ──► Phase 1: Establish Knowledge ──► Phase 2: Formulat
 
 The state machine ([.github/control-plane/orchestration/state-machine.yaml](../../.github/control-plane/orchestration/state-machine.yaml)) declares seven invariants for the future automated process. No running dispatcher enforces these transitions:
 1. `separation_of_duties`: The producer of a plan, change, or evidence document never reviews, audits, verifies, or approves it.
-2. `distinct_review_model`: Prefer different model families; follow the model-family requirements in [ADR 0003](../decisions/0003-agent-operating-limits.md).
+2. `independent_review_sessions` requires fresh sessions and separate producers under [ADR 0003](../decisions/0003-agent-operating-limits.md).
 3. `human_only_approvals`: `approval_granted` is satisfied only by producer kind `human`.
 4. `halt_is_total`: The intended process stops all roles. Today, inspect and stop actual workers separately; a halt comment does not terminate processes.
 5. `one_result`: The intended process emits one result when a task enters a terminal state.

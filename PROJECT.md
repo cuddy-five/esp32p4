@@ -41,7 +41,7 @@ resuming it; a local note cannot reveal a later halt or changed commit.
 | Air gap | Firmware must not depend on the onboard C6 or its SDIO link. The owner selected C6 removal or antenna-feed removal; these are different guarantees, neither verified on the device. See the [board reference](.github/skills/device-references/references/board-waveshare-esp32-p4-wifi6-touch-lcd-3.5.md). |
 | Evidence before hardware assumptions | Match the actual chip revision, board wiring and selected libraries to the [device references](.github/skills/device-references/SKILL.md). A source capability is not a device test. |
 | Bounded hostile input | Transaction, PSBT and optical inputs need explicit size and work limits, checked arithmetic, rejection tests and no runtime panics. Parsing success is not permission to sign. |
-| Independent checks | Keep producer, reviewer, security auditor and verifier separate. Signing, entropy and critical control-plane work need the cross-family review in [ADR 0003](docs/decisions/0003-agent-operating-limits.md); record the observed model, not just its configured name. |
+| Independent checks | Use Copilot Auto with Intelligence for all roles. Code review, security audit and verification require independent producers in separate sessions. Record observed model and family or mark them unknown under [ADR 0003](docs/decisions/0003-agent-operating-limits.md). |
 
 ## Observed repository state — 2026-11-13
 

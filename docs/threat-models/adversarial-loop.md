@@ -61,8 +61,8 @@ a blind spot and both approve a flaw.
   transition to `verifying` or `done`. Declaration checks reject contrary
   actor definitions; runtime enforcement remains planned. `available` (checks),
   `declared` (execution rule)
-- `distinct_review_model` invariant: review roles on a different model
-  family where possible. `declared`
+- `independent_review_sessions` requires separate producers and fresh sessions.
+  Shared model blind spots remain possible. `declared`
 - Verifier re-derives evidence instead of trusting it. `declared`
 
 ### T3. Approval replay or substitution

@@ -84,6 +84,21 @@ describe("agent profiles against the tool policy", () => {
     assert.match(problems({ coder: coder("[]") }), /must be a non-empty list of model IDs/);
   });
 
+  test("a shared model applies to every role without weakening review restrictions", () => {
+    const policy = POLICY.replace("coding_roles: [implementer]", "required_model: auto");
+    const coder = CODER.replace("gpt-6-luna", "auto");
+    const checker = CHECKER.replace("kimi-k3", "auto");
+    assert.equal(problems({ policy, coder, checker }), "");
+    assert.match(problems({ policy, checker }), /must use only "auto"/);
+    assert.match(problems({ policy, coder }), /must use only "auto"/);
+    for (const role of ["coder", "checker"]) {
+      const profile = role === "coder" ? coder : checker;
+      assert.match(problems({ policy, coder, checker, [role]: profile + "\nmodels: [auto, kimi-k3]" }), /must use only "auto"/);
+    }
+    assert.match(problems({ policy, coder, checker: checker.replace("modelPolicy: required", "") }), /modelPolicy: required/);
+    assert.match(problems({ policy, coder, checker: checker.replace("[read]", "[read, edit]") }), /forbidden for role reviewer/);
+  });
+
   test("a fallback model counts for review-family separation, on either side", () => {
     const checker = "model: kimi-k3\nmodels: [kimi-k3, gpt-5.6-luna]\nmodelPolicy: required\nreasoningEffort: medium\ntools: [read]";
     assert.match(problems({ checker }), /shares model family "gpt" with coder, a coding agent/);
