@@ -1,0 +1,64 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_bip84-origins-verification-72b5bf79",
+  "created_at": "2026-12-30T19:53:29.063Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origin-verification",
+    "role": "verifier",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/origin_verification"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "evidence_6bda5798ba254d709a79dccfc43e27e2"
+  },
+  "task_id": "task_bip84-origins",
+  "plan_id": "plan_bip84-origins-1",
+  "evidence_id": "evidence_6bda5798ba254d709a79dccfc43e27e2",
+  "subject": {
+    "sha": "72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4"
+  },
+  "review_kind": "verification",
+  "verdict": "approve",
+  "findings": [],
+  "summary": "Independent GPT family verification of 72b5bf79 against 9ba3e855 in a clean detached worktree with Rust 1.97.0. All 481 tests passed across Node, firmware and the isolated experiment. The five trial files have no automatic review domain. I verified them directly and confirmed code and security approvals for the same commit.",
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Verified indexed input and output cardinality, unrelated fields, wrong types and out-of-range handling through checked PSBTs.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Verified raw fingerprint, exact hardened 84/0/0 prefix, branches, paths, index 99999 acceptance and 100000 refusal.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Verified both compressed prefixes and full script matching, including a changed final byte and refusal of a legacy script.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Decoded both pinned addresses independently. Both scripts and keys match. Invented metadata leaves both payments visible.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Rebuilt the isolated locked trial. BIP39, BIP32, BIP84 and deterministic low-S signature checks passed including tampered digest and wrong key. The retained RISC-V probe links without an allocator or unresolved symbols.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Verified eight allowed implementation files, fixed-size claims and bounded iteration, no changes to dependencies in firmware, parser, payment rules, hashes or gates. Both independent approvals cover this SHA. All gates passed.",
+      "satisfied": true
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "overseer_note": "Both examples match the published addresses. The host can invent these details, so every payment stays visible and the wallet gains no authority to sign. The separate experiment linked successfully. No device ran this code. The owner decides whether to merge the final head."
+}
