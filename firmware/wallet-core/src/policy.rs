@@ -114,36 +114,6 @@ impl<'a> Checked<'a> {
     }
 }
 
-fn witness_utxo(map: crate::psbt::Map<'_>) -> Option<(u64, &[u8])> {
-    let value = map.get(0x01)?;
-    let amount = u64::from_le_bytes(value.get(..8)?.try_into().ok()?);
-    let script_len_and_pos = match *value.get(8)? {
-        0xfd => {
-            let b = value.get(9..11)?;
-            let b: [u8; 2] = b.try_into().ok()?;
-            (usize::from(u16::from_le_bytes(b)), 11)
-        }
-        0xfe => {
-            let b = value.get(9..13)?;
-            let b: [u8; 4] = b.try_into().ok()?;
-            (usize::try_from(u32::from_le_bytes(b)).ok()?, 13)
-        }
-        0xff => {
-            let b = value.get(9..17)?;
-            let b: [u8; 8] = b.try_into().ok()?;
-            (usize::try_from(u64::from_le_bytes(b)).ok()?, 17)
-        }
-        small => (usize::from(small), 9),
-    };
-    let script = value
-        .get(script_len_and_pos.1..)?
-        .get(..script_len_and_pos.0)?;
-    if value.len() != script_len_and_pos.1.checked_add(script_len_and_pos.0)? {
-        return None;
-    }
-    Some((amount, script))
-}
-
 pub fn check(bytes: &[u8]) -> Result<Checked<'_>, Refusal> {
     let psbt = Psbt::parse(bytes).map_err(|error| match error {
         PsbtError::TooLarge => Refusal::OverLimit(Limit::Bytes),
@@ -160,41 +130,22 @@ pub fn check(bytes: &[u8]) -> Result<Checked<'_>, Refusal> {
     }
 
     let mut spent = 0u64;
-    for (index, input) in psbt.tx().inputs().enumerate() {
+    for index in 0..psbt.tx().input_count() {
         let map = psbt
             .input(index)
             .ok_or(Refusal::Malformed(PsbtError::MissingMap(
                 crate::psbt::MapRef::Input(index),
             )))?;
-        let (amount, script) =
-            witness_utxo(map).ok_or(Refusal::MissingSpentOutput { input: index })?;
-        if classify(script) != Some(OutputKind::P2wpkh) {
+        let utxo = map
+            .get(0x01)
+            .and_then(crate::tx::spent_output)
+            .ok_or(Refusal::MissingSpentOutput { input: index })?;
+        let amount = utxo.amount();
+        if classify(utxo.script_pubkey) != Some(OutputKind::P2wpkh) {
             return Err(Refusal::SpentOutputNotP2wpkh { input: index });
         }
-
-        if let Some(previous) = map.get(0x00) {
-            let previous_tx = crate::tx::Tx::parse(previous).map_err(|_| {
-                Refusal::Malformed(PsbtError::BadValue {
-                    map: crate::psbt::MapRef::Input(index),
-                    key_type: 0x00,
-                })
-            })?;
-            let outpoint_index_bytes: [u8; 4] = input
-                .outpoint
-                .get(32..36)
-                .ok_or(Refusal::PreviousTxMismatch { input: index })?
-                .try_into()
-                .map_err(|_| Refusal::PreviousTxMismatch { input: index })?;
-            let outpoint_index = u32::from_le_bytes(outpoint_index_bytes)
-                .try_into()
-                .map_err(|_| Refusal::PreviousTxMismatch { input: index })?;
-            if let Some(output) = previous_tx.outputs().nth(outpoint_index) {
-                if output.amount() != amount || output.script_pubkey != script {
-                    return Err(Refusal::PreviousTxMismatch { input: index });
-                }
-            } else {
-                return Err(Refusal::PreviousTxMismatch { input: index });
-            }
+        if psbt.spent_mismatch == Some(index) {
+            return Err(Refusal::PreviousTxMismatch { input: index });
         }
 
         if let Some(hash_type) = map.get(0x03) {

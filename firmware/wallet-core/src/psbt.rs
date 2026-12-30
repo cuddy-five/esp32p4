@@ -1,8 +1,7 @@
 //! A read-only PSBT v0 parser.
 #![allow(missing_docs)]
 
-use crate::tx::{Tx, TxError};
-use bitcoin_hashes::{sha256, HashEngine as _};
+use crate::tx::{previous_tx, spent_output, valid_witness_stack, Tx, TxError};
 
 pub const MAX_PSBT_BYTES: usize = 65_536;
 pub const MAX_INPUTS: usize = 16;
@@ -119,6 +118,9 @@ pub struct Psbt<'a> {
     global: Map<'a>,
     inputs: [&'a [u8]; MAX_INPUTS],
     outputs: [&'a [u8]; MAX_OUTPUTS],
+    // The structural check validates the outpoint. Policy additionally
+    // requires both UTXO records to agree, without reparsing previous txs.
+    pub(crate) spent_mismatch: Option<usize>,
 }
 
 #[derive(Clone)]
@@ -359,29 +361,11 @@ fn check_shape(
         },
         MapRef::Input(_) => match key_type {
             0x00 => bad(true, key_data.is_empty()),
-            0x01 => {
-                if !key_data.is_empty() {
-                    return Err(PsbtError::BadKeyData { map, key_type });
-                }
-                if value.len() < 8 {
-                    return Err(PsbtError::BadValue { map, key_type });
-                }
-                let script_len = compact_size_at(value.get(8..).ok_or(PsbtError::Truncated)?);
-                let Some((len, after_len)) = script_len else {
-                    return Err(PsbtError::BadValue { map, key_type });
-                };
-                let script_end = after_len
-                    .checked_add(8)
-                    .and_then(|offset| offset.checked_add(len))
-                    .ok_or(PsbtError::BadValue { map, key_type })?;
-                if script_end != value.len() {
-                    return Err(PsbtError::BadValue { map, key_type });
-                }
-                Ok(true)
-            }
+            0x01 => bad(spent_output(value).is_some(), key_data.is_empty()),
             0x02 => bad(true, key_data.len() == 33 || key_data.len() == 65),
             0x03 => bad(value.len() == 4, key_data.is_empty()),
-            0x04 | 0x05 | 0x07 | 0x08 => bad(true, key_data.is_empty()),
+            0x04 | 0x05 | 0x07 => bad(true, key_data.is_empty()),
+            0x08 => bad(valid_witness_stack(value), key_data.is_empty()),
             0x06 => bad(
                 value.len() >= 4 && value.len().checked_sub(4).is_some_and(|n| n % 4 == 0),
                 key_data.len() == 33 || key_data.len() == 65,
@@ -441,13 +425,6 @@ fn compact_size_at(bytes: &[u8]) -> Option<(usize, usize)> {
     Some((value, len))
 }
 
-fn double_sha256(bytes: &[u8]) -> [u8; 32] {
-    let first = sha256::Hash::hash(bytes);
-    let mut engine = sha256::HashEngine::new();
-    engine.input(first.as_ref());
-    sha256::Hash::from_engine(engine).to_byte_array()
-}
-
 impl<'a> Psbt<'a> {
     pub fn parse(bytes: &'a [u8]) -> Result<Self, PsbtError> {
         if bytes.len() > MAX_PSBT_BYTES {
@@ -499,39 +476,38 @@ impl<'a> Psbt<'a> {
             return Err(PsbtError::TrailingBytes);
         }
 
+        let mut spent_mismatch = None;
         for (index, input) in tx.inputs().enumerate() {
-            if let Some(previous) = inputs
-                .get(index)
-                .and_then(|bytes| (Map { bytes }).get(0x00))
+            let map = Map {
+                bytes: inputs
+                    .get(index)
+                    .ok_or(PsbtError::MissingMap(MapRef::Input(index)))?,
+            };
+            let Some(previous) = map.get(0x00) else {
+                continue;
+            };
+            let (hash, vout) = input.outpoint.split_at(32);
+            let mismatch = PsbtError::PreviousTxMismatch { input: index };
+            let output_index = u32::from_le_bytes(vout.try_into().map_err(|_| mismatch)?);
+            let prev = previous_tx(previous, output_index).ok_or(PsbtError::BadValue {
+                map: MapRef::Input(index),
+                key_type: 0x00,
+            })?;
+            let output = prev.selected.ok_or(mismatch)?;
+            if prev.txid != hash {
+                return Err(mismatch);
+            }
+            // Both outputs are canonical, so comparing the wire bytes checks
+            // the amount, script length and every byte of the script.
+            if map
+                .get(0x01)
+                .is_some_and(|utxo| utxo != output.serialized())
             {
-                let previous_tx = Tx::parse(previous).map_err(|_| PsbtError::BadValue {
-                    map: MapRef::Input(index),
-                    key_type: 0x00,
-                })?;
-                let outpoint = input.outpoint;
-                let txid = double_sha256(previous);
-                let outpoint_index_bytes: [u8; 4] = outpoint
-                    .get(32..36)
-                    .ok_or(PsbtError::PreviousTxMismatch { input: index })?
-                    .try_into()
-                    .map_err(|_| PsbtError::PreviousTxMismatch { input: index })?;
-                let index_ok = usize::try_from(u32::from_le_bytes(outpoint_index_bytes))
-                    .ok()
-                    .and_then(|i| previous_tx.outputs().nth(i))
-                    .is_some();
-                let hash_ok = txid
-                    .get(..32)
-                    .ok_or(PsbtError::PreviousTxMismatch { input: index })?
-                    == outpoint
-                        .get(..32)
-                        .ok_or(PsbtError::PreviousTxMismatch { input: index })?;
-                if !hash_ok || !index_ok {
-                    return Err(PsbtError::PreviousTxMismatch { input: index });
-                }
+                spent_mismatch.get_or_insert(index);
             }
         }
-
         Ok(Self {
+            spent_mismatch,
             bytes,
             tx,
             global,
