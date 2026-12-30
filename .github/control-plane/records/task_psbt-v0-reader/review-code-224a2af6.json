@@ -1,0 +1,98 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-code-224a2af6",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/independent-code-reviewer",
+    "role": "reviewer",
+    "model": "GPT-6",
+    "run_id": "/root/code_review"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "annotations": {
+    "model_family": "GPT",
+    "session": "/root/code_review",
+    "identity_basis": "Codex session identified as based on GPT-6. Exact serving variant and provider routing unknown.",
+    "independence": "Separate code reviewer session, distinct from implementation, security audit and verification. Same-family review is allowed. I made no repository edits and did not publish or merge.",
+    "base_sha": "bfb537328a1bb18a71124b0c380395ee46524a36",
+    "live_status": "The default task status fetch failed and GitHub CLI returned HTTP 401 after sandbox restrictions. A public read-only GitHub client passed to the repository CLI confirmed PR #42 in progress, no active halt and zero repair rounds at b7b2ee9a0252f63649740118acb44ca4d3a7c68e. This review concerns the separate local code SHA.",
+    "prior_review": "At 8fc736be I requested changes. All four findings are resolved in 224a2af6. The five remaining fixture sections now have explicit payload counts and prefix tests. The reader checks the extended key depth against its path length per BIP174 line 112. Base-derived tests check the remaining unsigned transaction errors. The misplaced comment and missing API docs were corrected.",
+    "duplicate_detection": "Each sorted block checks all local keys on insertion and searches every later key. Only a full 256-entry block can have a later suffix. The comparator checks length and all key bytes, and the original map order remains intact. The insertion slice includes the free slot, so rotating by one is valid even at either end. Separately compiled a host harness against the candidate library and compared duplicate detection with a BTreeSet for 148 cases including mixed key lengths and boundaries around 256 and 512 entries. All agreed.",
+    "check_environment": "Detached local clone at the reviewed SHA, Rust 1.97.0 offline, Node 24.22.3. The firmware gate includes the two instrumented work tests. I did not independently measure peak stack or assess target timing. The security audit and formal verification are separate."
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-7",
+  "subject": {
+    "sha": "224a2af6cdde21911519538d68db9ae7714dff3a"
+  },
+  "review_kind": "code",
+  "verdict": "approve",
+  "summary": "Reviewed all firmware changes from bfb5373 to 224a2af6, including the correction since 8fc736be. All prior review findings are resolved. I found no remaining code or test blocker against the task and revision 7.",
+  "overseer_note": "All 19 required valid payment examples parsed. The zero-input exception and 42 decodable invalid cases were refused as required. The extra 22 fixture payloads now have prefix tests, and the reader checks that each extended public key declares the correct number of path steps. Duplicate detection agreed with an independent reference set in all 148 cases. All 41 Rust tests, the RISC-V library build and all 430 Node tests passed. This review covers the code only. The security audit, separate verification and owner’s merge decision remain distinct. No device was tested and the code does not sign.",
+  "findings": [],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Structural parsing and named errors",
+      "satisfied": true,
+      "notes": "Reviewed framing, map completeness, duplicates, unsigned transaction restrictions, previous transaction IDs and output selection, BIP174 including extended key path lengths, and BIP371 serialized shapes."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Every map preserves ordered key and value data",
+      "satisfied": true,
+      "notes": "Direct comparisons cover all five maps in the constructed example including large canonical type identifiers."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Early inclusive byte and map count bounds",
+      "satisfied": true,
+      "notes": "Verified checks before map reads at 65,536 bytes and 16 inputs or outputs."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Specific policy refusals",
+      "satisfied": true,
+      "notes": "Checked all spent outputs, signed and unsupported fields, hash type, script templates and money arithmetic."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Payment summary",
+      "satisfied": true,
+      "notes": "The summary exposes output indices, scripts, amounts, kinds, total spent and fee without identifying change."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Inside and outside refusal pairs",
+      "satisfied": true,
+      "notes": "Reviewed exact refusal pairs from the documented base. The new cases cover path count mismatches and zero, oversized or noncanonical unsigned transaction input counts and trailing data."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "Required Knots corpus",
+      "satisfied": true,
+      "notes": "The fixture matches the specified Git blob and SHA-256. The tests require 19 successful parses, zero inputs only at index 5 and 42 refusals with only invalid[18] undecodable."
+    },
+    {
+      "criterion_id": "ac-8",
+      "item": "Exhaustive prefix and mutation tests, protected paths",
+      "satisfied": true,
+      "notes": "All 92,820 replacements and every prefix of the base and decoded fixture payloads are exercised, including the 22 additional workflow PSBTs. No runtime heap or unsafe code, new dependencies, workspace lint changes or protected file changes. Fixture and provenance note are unchanged by the repair."
+    },
+    {
+      "criterion_id": "ac-9",
+      "item": "Host and cross-build gates, whitespace and baseline checker",
+      "satisfied": true,
+      "notes": "bash scripts/gates/firmware-check.sh passed formatting, Clippy, 41 host tests and the release RISC-V cross-build. npm test passed 430 of 430. git diff --check passed for the working tree and the entire base-to-candidate diff. The independent unified_sighash_check.py output matched main byte for byte with exit zero and 166 of 166 reproduced on each."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "created_at": "2026-12-30T04:12:38Z"
+}

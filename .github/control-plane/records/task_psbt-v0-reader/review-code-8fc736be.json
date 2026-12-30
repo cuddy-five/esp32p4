@@ -1,0 +1,139 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-code-8fc736be",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/independent-code-reviewer",
+    "role": "reviewer",
+    "model": "GPT-6",
+    "run_id": "/root/code_review"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "annotations": {
+    "model_family": "GPT",
+    "session": "/root/code_review",
+    "identity_basis": "Codex session identified as based on GPT-6. Exact serving variant and provider routing unknown.",
+    "independence": "Separate code reviewer session. I did not author or edit firmware, run benchmarks, publish, approve a merge or perform independent verification in the verifier role.",
+    "base_sha": "bfb537328a1bb18a71124b0c380395ee46524a36",
+    "live_status": "The default task status fetch failed and GitHub CLI returned HTTP 401 after sandbox restrictions. A public read-only GitHub client passed to the repository CLI confirmed PR #42 in progress, no active halt and zero repair rounds at b7b2ee9a0252f63649740118acb44ca4d3a7c68e. This review concerns the separate local code SHA."
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-7",
+  "subject": {
+    "sha": "8fc736bea00cbc1798902e278d5ea7d9b9a40b3b"
+  },
+  "review_kind": "code",
+  "verdict": "request_changes",
+  "summary": "Reviewed the full firmware diff from bfb5373 against ADR 0004 and revision 7. The witness repair keeps the old unsigned transaction format and correctly excludes witness data from the previous transaction ID. The prefix tests skip additional fixture inputs and the extended public key shape test accepts an inconsistent path.",
+  "overseer_note": "I checked all firmware files changed since main. The reader passed all 19 required valid examples and rejected the zero-input example and all 42 decodable invalid examples as required. The automated tests overlook 14 additional distinct payment files in the same fixture, and the parser accepts an extended public key whose path length disagrees with its own depth. I asked the implementer to resolve these before another review. The security auditor assesses hostile input work and stack limits separately. This code neither signs nor proves ownership. No device was tested. The owner retains the merge decision.",
+  "findings": [
+    {
+      "id": "f-1",
+      "severity": "medium",
+      "category": "testing",
+      "message": "The prefix tests only cover valid, invalid and invalid_with_msg. The fixture also contains 22 PSBT payloads across creator, signer, combiner, finalizer and extractor. Fourteen are distinct from the three primary arrays. Revision 7 requires every decoded Knots vector.",
+      "blocking": true,
+      "path": "firmware/wallet-core/tests/psbt_vectors.rs",
+      "line": 107,
+      "rule": "ac-8",
+      "suggestion": "Count the additional PSBT payloads in those sections and exercise every prefix through the complete payload. Exclude unrelated fields."
+    },
+    {
+      "id": "f-2",
+      "severity": "medium",
+      "category": "correctness",
+      "message": "BIP174 line 112 requires the path element count to match the extended public key depth. The parser accepts any whole number of elements. The preservation test even uses depth 85 with zero elements. All three extended keys in the valid Knots vectors satisfy the length rule.",
+      "blocking": true,
+      "path": "firmware/wallet-core/src/psbt.rs",
+      "line": 355,
+      "rule": "ac-1",
+      "suggestion": "Check the value's structural length against the depth at key_data[4], preserve the original bytes, and exercise lengths just inside and outside the rule. No key ownership or curve check is needed."
+    },
+    {
+      "id": "f-3",
+      "severity": "low",
+      "category": "testing",
+      "message": "The base-vector tests assert exact wrapped unsigned transaction errors for truncation and witness encoding. The other underlying transaction reader errors lack individual base-derived rejection tests.",
+      "blocking": false,
+      "path": "firmware/wallet-core/tests/psbt_policy.rs",
+      "line": 359,
+      "rule": "ac-6",
+      "suggestion": "Add direct cases for zero inputs, oversized and noncanonical counts, and a suffix inside the unsigned transaction."
+    },
+    {
+      "id": "f-4",
+      "severity": "low",
+      "category": "documentation",
+      "message": "The previous documentation for consumed now describes valid_witness_stack, and three new modules suppress missing_docs throughout.",
+      "blocking": false,
+      "path": "firmware/wallet-core/src/tx.rs",
+      "line": 116,
+      "suggestion": "Return the comment to consumed and document the new public APIs, especially the distinction between parsing and signing permission."
+    }
+  ],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Structural parsing and named errors",
+      "satisfied": false,
+      "notes": "The extended public key depth and path count can disagree."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Every map preserves ordered key and value data",
+      "satisfied": true,
+      "notes": "Direct comparisons cover all five maps in the constructed example including large canonical type identifiers."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Early inclusive byte and map count bounds",
+      "satisfied": true,
+      "notes": "Verified checks before map reads at 65,536 bytes and 16 inputs or outputs."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Specific policy refusals",
+      "satisfied": true,
+      "notes": "Checked all spent outputs, signed and unsupported fields, hash type, script templates and money arithmetic."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Payment summary",
+      "satisfied": true,
+      "notes": "The summary exposes output indices, scripts, amounts, kinds, total spent and fee without identifying change."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Inside and outside refusal pairs",
+      "satisfied": false,
+      "notes": "The extended key depth rule has no rejection pair. Additional unsigned transaction cases are recommended."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "Required Knots corpus",
+      "satisfied": true,
+      "notes": "The fixture matches the specified Git blob and SHA-256. The tests require 19 successful parses, zero inputs only at index 5 and 42 refusals with only invalid[18] undecodable."
+    },
+    {
+      "criterion_id": "ac-8",
+      "item": "Exhaustive prefix and mutation tests, protected paths",
+      "satisfied": false,
+      "notes": "All 92,820 substitutions are checked. Additional PSBTs in the fixture lack prefix coverage. Runtime code uses no heap or unsafe and protected files are unchanged."
+    },
+    {
+      "criterion_id": "ac-9",
+      "item": "Host and cross-build gates, whitespace and baseline checker",
+      "satisfied": true,
+      "notes": "Firmware gate passed on an isolated archive. The independent checker reproduced 166 of 166 with matching output and zero exit status on main and the candidate. Git diff --check passed. npm test passed all 430 tests in a detached local clone after sandbox subprocess restrictions and two hook tests failing in an archive without Git metadata."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "created_at": "2026-12-30T04:10:42Z"
+}
