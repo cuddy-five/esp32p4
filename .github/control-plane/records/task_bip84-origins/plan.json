@@ -1,0 +1,100 @@
+{
+  "contract": "plan",
+  "schema_version": "1.0.0",
+  "id": "plan_bip84-origins-1",
+  "created_at": "2026-12-30T19:41:59.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origins-planner",
+    "role": "planner",
+    "model": "GPT-6",
+    "run_id": "/root"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_bip84-origins"
+  },
+  "task_id": "task_bip84-origins",
+  "status": "proposed",
+  "summary": "At 9ba3e8558ff70d424962210807bab348e23b02e6 implement one bounded mainnet origin inspector for ADR 0004 rows 1, 2 and 7. Compare untrusted metadata with scripts. Preserve every payment. Include the previously tested isolated crate trial as the companion public-vector reference. The owner requested Astra and a PR, retaining merge authority.",
+  "steps": [
+    {
+      "id": "vectors",
+      "kind": "test",
+      "role": "implementer",
+      "description": "Use the repository's pinned Bitcoin BIPs 32, 84, 141, 174. Build public PSBT fixtures against published BIP84 keys and independently verified witness programs. Specify refusals before implementing.",
+      "files_touched": [
+        "firmware/wallet-core/tests/origin.rs"
+      ],
+      "tests": [
+        "Positive and negative matrix in ac-1 through ac-4, including 99999/100000 and usize::MAX."
+      ]
+    },
+    {
+      "id": "inspect",
+      "kind": "implement",
+      "role": "implementer",
+      "depends_on": [
+        "vectors"
+      ],
+      "description": "Expose only untrusted claim metadata through a small module. Use checked iteration on the requested map, reject ambiguity, decode the precise mainnet path, compare the entire native witness script with bitcoin_hashes and document the trust boundary. Preserve policy and all existing APIs.",
+      "files_touched": [
+        "firmware/wallet-core/src/lib.rs",
+        "firmware/wallet-core/src/origin.rs",
+        "firmware/wallet-core/tests/origin.rs"
+      ],
+      "tests": [
+        "bash scripts/gates/firmware-check.sh",
+        "npm test",
+        "git diff --check"
+      ],
+      "risk": "medium",
+      "reversible": true
+    },
+    {
+      "id": "trial",
+      "kind": "test",
+      "role": "implementer",
+      "depends_on": [
+        "inspect"
+      ],
+      "description": "Include the owner's five-file public trial unchanged from the prior local experiment. Match its BIP84 fixture keys to the wallet tests. Confirm no dependency enters the firmware workspace.",
+      "files_touched": [
+        "experiments/signing-crates/.gitignore",
+        "experiments/signing-crates/Cargo.lock",
+        "experiments/signing-crates/Cargo.toml",
+        "experiments/signing-crates/README.md",
+        "experiments/signing-crates/src/main.rs"
+      ],
+      "tests": [
+        "Run the locked host and RISC-V checks in its README. Inspect linked symbols and target features."
+      ]
+    },
+    {
+      "id": "verify",
+      "kind": "verify",
+      "role": "verifier",
+      "depends_on": [
+        "trial"
+      ],
+      "description": "After distinct code and security reviews, independently repeat all checks on the same committed tree, verify the witness programs from the BIP84 addresses, check scope, budget and record evidence. Human reviews and approves the final head on GitHub."
+    }
+  ],
+  "assumptions": [
+    "The owner selected Astra for this chunk. Use independent review sessions under ADR 0003 and record observed identities. The coordinator also prepares this plan and does not implement or approve it.",
+    "The standalone experiment uses public fixtures only. Production library choice, regtest build selection, device testing, signing, ownership and change classification are separate decisions."
+  ],
+  "open_questions": [],
+  "rollback_strategy": "Revert the PR as a unit. No state, device or production dependency changes are involved.",
+  "verification_strategy": "Check ac-1 through ac-6 on the exact code SHA with separate reviewers and verifier. Allow two repair rounds. Review the task gate using base policy. The overseer posts the exact merge approval and decides the merge.",
+  "approvals_required": [
+    {
+      "approver": "reviewer",
+      "reason": "Independent review of this plan before coding."
+    },
+    {
+      "approver": "human",
+      "reason": "Merge decision at the final PR head under medium-risk and supply-chain policy."
+    }
+  ]
+}

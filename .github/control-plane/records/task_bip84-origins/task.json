@@ -1,0 +1,96 @@
+{
+  "contract": "task",
+  "schema_version": "1.0.0",
+  "id": "task_bip84-origins",
+  "created_at": "2026-12-30T19:41:59.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origins-coordinator",
+    "role": "coordinator",
+    "model": "GPT-6",
+    "run_id": "/root"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer"
+  },
+  "title": "Check public BIP84 key origin claims in PSBT v0 against P2WPKH scripts",
+  "intent": "Expose an opt-in wallet-core inspection API on the result of policy::check. A host can fabricate a matching key, path, fingerprint and script, so this must never label a payment as change, establish ownership, authorize a signature or change existing policy. Use the public BIP84 receive and change vectors shared with the owner's standalone Astra library trial. Include that trial for reproducible comparison, isolated from firmware.",
+  "acceptance_criteria": [
+    {
+      "id": "ac-1",
+      "statement": "From a policy::Checked PSBT inspect one input or output by index. Require exactly one input BIP32 derivation (0x06). An output with no BIP32 derivation (0x02) returns no claim. Reject multiple distinct derivations and out-of-range indices explicitly. Ignore unrelated entries. Inspect only the requested map and do not claim all inputs were checked.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-2",
+      "statement": "Decode exactly four raw fingerprint bytes and five little-endian u32 values for mainnet m/84'/0'/0'/c/i. Require exact hardening, c = 0 or 1 and i < 100000. Preserve the untrusted fingerprint, key, branch and index. Reject wrong path length, purpose, coin, account, branch and index, including hardened suffixes.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-3",
+      "statement": "Accept only a 33-byte compressed encoding prefix 02 or 03. Match HASH160 of that exact encoding to the complete P2WPKH script in the input witness UTXO or transaction output. Refuse a mismatch or other script kind. No curve-point validation or trusted derivation is claimed. Expose no ownership, signing or change authorization.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-4",
+      "statement": "Exercise both BIP84 public keys against independently sourced known witness programs in complete PSBTs through policy::check. Cover valid and invalid boundaries, wrong map types, ambiguous and missing claims, invalid encoding, unsupported script, wrong program, multiple map indices, opaque fields, and adversarial indices. Show a fabricated fingerprint is only metadata and all payments remain visible.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-5",
+      "statement": "Keep the five-file public-fixture experiment isolated and reproducible with locked dependencies. Recheck BIP39, BIP32, BIP84 and synthetic deterministic low-S ECDSA with altered digest and wrong-key rejection. Link the no_std probe for riscv32imafc-unknown-none-elf with checks retained, no allocator and no unresolved symbols. No external secrets or wallet input.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-6",
+      "statement": "No new firmware dependencies, heap, unsafe, panic paths or changes to parser, payment policy, signature hashes or gates. Bound inspection by existing PSBT limits, without attacker-sized storage. Pass firmware gate, npm test, git diff --check, trial formatting, Clippy and tests. Obtain independent code review, security audit and verification at the code commit.",
+      "verification": "automated_test"
+    }
+  ],
+  "scope": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4"
+    },
+    "allowed_paths": [
+      "firmware/wallet-core/src/lib.rs",
+      "firmware/wallet-core/src/origin.rs",
+      "firmware/wallet-core/tests/origin.rs",
+      "experiments/signing-crates/.gitignore",
+      "experiments/signing-crates/Cargo.lock",
+      "experiments/signing-crates/Cargo.toml",
+      "experiments/signing-crates/README.md",
+      "experiments/signing-crates/src/main.rs"
+    ],
+    "forbidden_paths": [
+      ".github/**",
+      "scripts/**",
+      "firmware/Cargo.toml",
+      "firmware/Cargo.lock",
+      "firmware/wallet-core/Cargo.toml",
+      "firmware/wallet-core/src/policy.rs",
+      "firmware/wallet-core/src/psbt.rs",
+      "firmware/wallet-core/src/sighash.rs"
+    ],
+    "network_access": "allowlist"
+  },
+  "risk": {
+    "level": "medium",
+    "requires_human_approval": true,
+    "rationale": "Public metadata parsing and a standalone test-only dependency set require security review. The API has no effect on existing payment display or acceptance, handles no wallet secrets, and cannot authorize spending. Escalate before any expansion into those decisions.",
+    "tags": [
+      "dependencies",
+      "public_api"
+    ]
+  },
+  "status": "accepted",
+  "priority": "p1",
+  "source": {
+    "kind": "manual",
+    "requested_by": "cuddy-five"
+  },
+  "budget": {
+    "wall_clock_seconds": 14400
+  },
+  "assigned_role": "planner"
+}
