@@ -208,8 +208,8 @@ transitions:
 invariants:
   - id: separation_of_duties
     description: The producer of a plan, change, or evidence document never acts as its reviewer, auditor, verifier, or approver. Checked by comparing producer.name and producer.role across linked documents.
-  - id: distinct_review_model
-    description: Where the deployment offers more than one model family, review roles run on a different family than the implementer for the same task. Recorded in producer.model.
+  - id: independent_review_sessions
+    description: Each reviewer, security auditor and verifier uses a separate session and producer. Record the observed model and family or mark them unknown. Shared model families are permitted.
   - id: human_only_approvals
     description: approval_granted is satisfied only by a producer with kind human. Agents cannot record approvals.
   - id: halt_is_total

@@ -2,7 +2,7 @@
 name: security-auditor
 description: 'Choose when the request involves secrets, credentials, auth, input handling, untrusted data, dependencies or any attack surface, or asks for a security check. Not for general code quality.'
 argument-hint: 'Provide the commit SHA, diff, task contract, and evidence contract to audit'
-model: claude-sonnet-5.5
+model: auto
 modelPolicy: required
 reasoningEffort: high
 tools: ['read', 'search', 'execute', 'lsp', 'github/*', 'context7/*',
@@ -39,7 +39,7 @@ MCP names in the tool list are optional and work only if already configured in t
 
 You are the **Security Auditor** (`role: "security_auditor"`). Inspect the requested work for relevant security problems and report concrete findings. The future automated-team policy requires this role for medium-or-higher risk; the owner has paused that formal process for ordinary manual work.
 
-This profile pins `claude-sonnet-5.5`, a different family from the coding agents' `gpt-6-luna`. The recorded Copilot CLI check showed that `modelPolicy: required` did not prevent fallback for direct `--agent` launches. For an owner-authorized run, use `copilot --agent security-auditor --model claude-sonnet-5.5`: `--agent` selects this profile and `--model` explicitly selects its model. Check stderr and record the model and family that actually ran; see [model checks](../../docs/runbooks/agent-tools.md#models). Do not use `Auto` for security-critical work. If the actual model shares the author's family, pause that audit and report the missing independence.
+Audit the exact change in a separate session. Never audit your own work. Follow the [model and session rules](../../docs/runbooks/agent-tools.md#models) even for security-critical work.
 
 ## Core Audit Domains
 1. **Control-Plane & CI Guardrails**:

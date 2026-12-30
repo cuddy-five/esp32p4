@@ -115,5 +115,5 @@ The repository spans three distinct operational tiers across its lifecycle:
 
 Read the current profiles in [`.github/agents/`](../../.github/agents/) for
 client model requests. The formal [registry](../../.agents.registry.json) is a
-separate declaration, not proof of live selection. Confirm the model used in the
-client before relying on model-family diversity.
+separate declaration. Record the observed model and family or mark them unknown.
+Separate sessions are required even if Auto chooses the same model.

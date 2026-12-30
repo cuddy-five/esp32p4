@@ -23,7 +23,7 @@ recorded upstream hashes.
   pre-approves tools, and the security auditor must keep its permission prompts.
 - Added an "In this repository" section: read-only Git commands, the report goes
   in the conversation unless the owner names a file, `.review-domains.json`
-  checklists, related skills, and model-family diversity.
+  checklists, related skills, and independent review sessions.
 - Changed the "Output-Driven" principle, the "I'll explain verbally" row, the
   quality checklist and the tips so that a written report no longer has to be a
   file.

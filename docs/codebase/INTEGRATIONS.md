@@ -59,10 +59,10 @@ by the current agent profiles.
 
 ### 8) Model selection and independent review
 
-Profile model entries are requests, not proof of the model used. Use a separate
-reviewer and verifier. Ordinary work permits the same model family when another
-is unavailable; security-critical review requires a different family. The state
-machine declares policy but does not dispatch or authenticate running workers.
+All profiles request Auto with Intelligence. Use independent producers in
+separate sessions for code review, security audit and verification. Record
+the observed model and family or mark them unknown. The state machine
+declares policy but does not dispatch or authenticate running workers.
 
 ### 9) Hardware research candidates
 

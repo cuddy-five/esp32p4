@@ -48,13 +48,15 @@ test('skills declare cost information', () => {
   }
 });
 
-test('the reviewer can be selected, cannot write, and is not the implementer family', () => {
+test('reviewer and implementer share Auto while reviewer stays read-only and owner-controlled', () => {
   const reviewer = registry.lookupAgent('reviewer');
   const implementer = registry.lookupAgent('implementer');
   assert.equal(reviewer.enabled, true);
   assert.deepEqual(reviewer.scope.allowed_paths, []);
   assert.equal(reviewer.approval_rules.min_approval_level, 'owner');
-  assert.notEqual(reviewer.model.split('-')[0], implementer.model.split('-')[0]);
+  assert.equal(reviewer.model, 'auto');
+  assert.equal(implementer.model, 'auto');
+  assert.notEqual(reviewer.id, implementer.id);
 });
 
 test('security_auditor and verifier are non-writing roles and implementer allows root markdown', () => {

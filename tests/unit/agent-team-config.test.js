@@ -64,8 +64,21 @@ describe("Owner-directed agent team configuration", () => {
     assert.ok(!tools("reviewer").includes("github/*"));
   });
 
-  // Model pins, modelPolicy and review-family separation are checked by
-  // `control-plane policy check` (src/lib/agent-profiles.js) against tool-access.yaml.
+  test("all profiles and skills use the repository's Auto Intelligence setting", () => {
+    const settings = JSON.parse(fs.readFileSync(".github/copilot/settings.json", "utf8"));
+    assert.equal(settings.model, "auto");
+    assert.equal(settings.autoTier, "intelligence");
+    const policy = YAML.parse(fs.readFileSync(".github/control-plane/policies/tool-access.yaml", "utf8"));
+    assert.equal(policy.models.required_model, settings.model);
+    for (const name of expectedAgents) {
+      const { header } = readProfile(path.join(agentsDir, `${name}.agent.md`));
+      assert.equal(header.model, settings.model, name);
+    }
+    for (const skill of JSON.parse(fs.readFileSync(".skills.registry.json", "utf8")).skills) {
+      assert.deepEqual(skill.models, [settings.model], skill.id);
+    }
+  });
+
   test("profile models and reasoning efforts match the registry for registered roles", () => {
     const registered = new Map(JSON.parse(fs.readFileSync(".agents.registry.json", "utf8")).agents
       .map((agent) => [agent.id.replaceAll("_", "-"), agent]));

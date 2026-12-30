@@ -31,7 +31,25 @@ Prepare specialist routines for the intended stateless, air-gapped Bitcoin Blake
 
 Review typical defects in this actual environment using appropriate specialists and trusted test vectors. The small hostile-input scope for the engineering control plane does not remove firmware parser, signing, or secret-handling checks. Use Coldcard, SeedSigner, Krux, and relevant privkeyio forks as design references where applicable; verify exact upstream/fork identity, revision, license, and protocol compatibility before adapting ideas or code.
 
-For ordinary changes, a separate reviewer using the same model family is acceptable when another family is unavailable; record that limitation. Security-critical changes, including signing, key handling, and control-plane permission enforcement, require a reviewer from a different model family. Pause that review gate if no suitable reviewer is available. Provider names alone do not establish model-family diversity, and diversity does not replace independent evidence and tests.
+### One Copilot setting and independent reviews (owner decision, 2026-12-23)
+
+Use Copilot Auto with Intelligence for every role. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
+offers automatic model selection. The underlying model may change. This decision
+supersedes the different-family requirement for all reviews, including signing,
+key handling, control-plane changes and the existing PSBT reader task in #42.
+Keep earlier task records and objections as history.
+
+A different producer in a fresh session reviews the plan. Separate producers
+in fresh sessions perform code review, security audit and verification against
+the same code revision. No one reviews their own work. Pass the work and
+acceptance criteria without private reasoning. Record each producer, session
+reference, observed model and family. Mark unavailable identities `unknown`.
+A shared or unknown model family is acceptable. Missing independent review
+still blocks progress.
+
+The same model can miss the same bug twice. Use independently sourced test
+cases and require the verifier to rerun the checks. Risk thresholds, scope,
+spending limits, required audits and human approvals remain unchanged.
 
 ## Acceptance priorities and overseer interface
 
