@@ -1,0 +1,36 @@
+{
+  "contract": "handoff",
+  "schema_version": "1.0.0",
+  "id": "handoff_bip84-origins-72b5bf79",
+  "created_at": "2026-12-30T19:46:49.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/astra-origins",
+    "role": "implementer",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/astra_origins"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-origins-1"
+  },
+  "task_id": "task_bip84-origins",
+  "plan_id": "plan_bip84-origins-1",
+  "from_role": "implementer",
+  "to_role": "reviewer",
+  "state": "in_review",
+  "context_summary": "Implemented origin::input and origin::output for individual mainnet BIP84 claims. These functions check public encoding, path shape and script correspondence. They cannot prove ownership, validate a curve point, hide a payment or authorize a signature. The unchanged companion experiment is separate from firmware. Formatting, Clippy after correcting test arithmetic, 48 host tests including seven new cases, RISC-V library cross-build and diff check passed. The independent Python checker matched 166 known digests. No hardware ran.",
+  "working_ref": {
+    "branch": "astra/adr0004-next",
+    "sha": "72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4"
+  },
+  "annotations": {
+    "identity": "The coordinator recorded the implementer handoff at the matching committed snapshot. Explicit model selection gpt-6.3-astra in /root/astra_origins for firmware and /root/astra_trial for the earlier public trial. GPT family. No separate provider attestation.",
+    "firmware_snapshot": "SHA-256 of the SHA-256 manifest in src/lib.rs, src/origin.rs and tests/origin.rs order from repo root under firmware/wallet-core is 0ea05803c8c77ac1f4675a088049266adcf0d14bb662d4fbb91aa4c4429fe09c.",
+    "scope": "Public input only. No selection of production crates. No firmware manifest, payment policy, parser or hash algorithm changes."
+  },
+  "next_actions": [
+    "Independently review the code and security boundaries at the named SHA.",
+    "Independently repeat the public-vector, firmware, Node and experiment checks. Leave the final decision to the owner."
+  ]
+}

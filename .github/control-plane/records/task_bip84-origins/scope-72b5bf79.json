@@ -1,0 +1,70 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_87c0c3525e644567b800185d27b902e7",
+  "created_at": "2026-12-30T19:47:11.339Z",
+  "collected_at": "2026-12-30T19:47:11.339Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origins-coordinator",
+    "role": "coordinator",
+    "model": "GPT-6"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_bip84-origins"
+  },
+  "task_id": "task_bip84-origins",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4"
+    },
+    "sha": "72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4"
+  },
+  "checks": [
+    {
+      "name": "git diff --check 9ba3e8558ff70d424962210807bab348e23b02e6 72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    }
+  ],
+  "diff": {
+    "base_sha": "9ba3e8558ff70d424962210807bab348e23b02e6",
+    "files_changed": 8,
+    "additions": 1169,
+    "deletions": 1,
+    "paths": [
+      "experiments/signing-crates/.gitignore",
+      "experiments/signing-crates/Cargo.lock",
+      "experiments/signing-crates/Cargo.toml",
+      "experiments/signing-crates/README.md",
+      "experiments/signing-crates/src/main.rs",
+      "firmware/wallet-core/src/lib.rs",
+      "firmware/wallet-core/src/origin.rs",
+      "firmware/wallet-core/tests/origin.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "codex/origins-coordinator"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "warn",
+      "details": "wall_clock_seconds: unknown (not measured) of 14400",
+      "evaluated_by": "codex/origins-coordinator"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "warn",
+      "severity": "medium",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Uncovered paths: experiments/signing-crates/.gitignore, experiments/signing-crates/Cargo.lock, experiments/signing-crates/Cargo.toml, experiments/signing-crates/README.md, experiments/signing-crates/src/main.rs. Mapping is not proof of completed reviews.",
+      "evaluated_by": "codex/origins-coordinator"
+    }
+  ]
+}
