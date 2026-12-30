@@ -270,7 +270,7 @@ mod tests {
     #[test]
     fn every_map_preserves_pair_order_and_full_keys() {
         let mut e = Example::counts(2, 2);
-        e.global.push((1, vec![0x55; 78], vec![1, 2, 3, 4]));
+        e.global.push((1, vec![0; 78], vec![1, 2, 3, 4]));
         for (n, map) in std::iter::once(&mut e.global)
             .chain(&mut e.inputs)
             .chain(&mut e.outputs)
@@ -523,7 +523,7 @@ mod tests {
         let base = Example::base();
         for (map, key_type, len, value) in [
             (Global, 0, 0, base.global[0].2.clone()),
-            (Global, 1, 78, vec![0; 4]),
+            (Global, 1, 78, vec![0; 12]),
             (Global, 0xfb, 0, vec![0; 4]),
             (Input(0), 0, 0, base.inputs[0][0].2.clone()),
             (Input(0), 1, 0, base.inputs[0][1].2.clone()),
@@ -668,5 +668,39 @@ mod tests {
         ] {
             assert_eq!(field(map, 6, &[], value), bad);
         }
+    }
+
+    #[test]
+    fn global_xpub_depth_matches_the_path() {
+        let mut key = [0; 78];
+        key[4] = 1;
+        field(MapRef::Global, 1, &key, &[0; 8]).unwrap();
+        for len in [4, 12] {
+            // remove or add one path element
+            assert_eq!(
+                field(MapRef::Global, 1, &key, &vec![0; len]),
+                Err(PsbtError::BadValue {
+                    map: MapRef::Global,
+                    key_type: 1
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn unsigned_transaction_count_and_end_boundaries() {
+        Example::base().accepted();
+        for (count, error) in [
+            (&[0][..], TxError::NoInputsOrWitnessFormat),
+            (&[253, 1, 0], TxError::NonCanonicalSize),
+            (&[254, 1, 0, 0, 2], TxError::OversizedLength),
+        ] {
+            let mut e = Example::base();
+            e.tx().splice(4..5, count.iter().copied()); // input count only
+            e.malformed(PsbtError::UnsignedTx(error));
+        }
+        let mut e = Example::base();
+        e.tx().push(0); // byte after lock time inside the unsigned transaction
+        e.malformed(PsbtError::UnsignedTx(TxError::TrailingBytes));
     }
 }

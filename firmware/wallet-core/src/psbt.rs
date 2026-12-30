@@ -1,39 +1,79 @@
 //! A read-only PSBT v0 parser.
-#![allow(missing_docs)]
 
 use crate::tx::{previous_tx, spent_output, valid_witness_stack, Tx, TxError};
 
+/// Maximum size of a complete PSBT in bytes.
 pub const MAX_PSBT_BYTES: usize = 65_536;
+/// Maximum number of unsigned transaction inputs.
 pub const MAX_INPUTS: usize = 16;
+/// Maximum number of unsigned transaction outputs.
 pub const MAX_OUTPUTS: usize = 16;
 
 const MAX_SIZE: u64 = 0x0200_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Location of a field in a PSBT.
 pub enum MapRef {
+    /// The global map.
     Global,
+    /// Map for the indicated zero-based input.
     Input(usize),
+    /// Map for the indicated zero-based output.
     Output(usize),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// First structural or resource error encountered while parsing a PSBT.
 pub enum PsbtError {
+    /// The message exceeds the byte limit.
     TooLarge,
+    /// The PSBT identifier is missing or incorrect.
     BadMagic,
+    /// A field ends before its declared length.
     Truncated,
+    /// A CompactSize integer uses more bytes than necessary.
     NonCanonicalSize,
+    /// A length exceeds the Bitcoin serialization bound.
     OversizedLength,
+    /// A map repeats a complete key, including its key data.
     DuplicateKey(MapRef),
-    BadKeyData { map: MapRef, key_type: u64 },
-    BadValue { map: MapRef, key_type: u64 },
+    /// The key data has the wrong shape for the field.
+    BadKeyData {
+        /// Map containing the field.
+        map: MapRef,
+        /// Numeric field type.
+        key_type: u64,
+    },
+    /// The field value has an invalid encoding.
+    BadValue {
+        /// Map containing the field.
+        map: MapRef,
+        /// Numeric field type.
+        key_type: u64,
+    },
+    /// The global unsigned transaction is absent.
     NoUnsignedTx,
+    /// The global transaction is invalid or uses witness encoding.
     UnsignedTx(TxError),
-    ScriptSigNotEmpty { input: usize },
+    /// An unsigned input already has a scriptSig.
+    ScriptSigNotEmpty {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// Only PSBT version zero is supported.
     NotVersion0,
+    /// Input count exceeds the first-signer limit.
     TooManyInputs,
+    /// Output count exceeds the first-signer limit.
     TooManyOutputs,
+    /// An expected map or its terminator is missing.
     MissingMap(MapRef),
-    PreviousTxMismatch { input: usize },
+    /// The previous transaction disagrees with the outpoint or spent output.
+    PreviousTxMismatch {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// Data follows the final expected map.
     TrailingBytes,
 }
 
@@ -65,18 +105,24 @@ impl core::fmt::Display for PsbtError {
 impl core::error::Error for PsbtError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// One borrowed key-value pair.
 pub struct Pair<'a> {
+    /// Numeric field type decoded from CompactSize.
     pub key_type: u64,
+    /// Remaining bytes of the key after its type.
     pub key_data: &'a [u8],
+    /// Unmodified wire value.
     pub value: &'a [u8],
 }
 
 #[derive(Debug, Clone, Copy)]
+/// One structurally checked PSBT map.
 pub struct Map<'a> {
     bytes: &'a [u8],
 }
 
 #[derive(Clone)]
+/// Iterator in original serialization order.
 pub struct Pairs<'a> {
     rest: &'a [u8],
 }
@@ -96,22 +142,26 @@ impl<'a> Iterator for Pairs<'a> {
 }
 
 impl<'a> Map<'a> {
+    /// Iterate over all fields, including opaque and proprietary entries.
     pub fn pairs(&self) -> impl Iterator<Item = Pair<'a>> {
         Pairs { rest: self.bytes }
     }
 
+    /// Look up a field with no key data.
     pub fn get(&self, key_type: u64) -> Option<&'a [u8]> {
         self.pairs()
             .find(|pair| pair.key_type == key_type && pair.key_data.is_empty())
             .map(|pair| pair.value)
     }
 
+    /// Check whether the type occurs with any key data.
     pub fn contains(&self, key_type: u64) -> bool {
         self.pairs().any(|pair| pair.key_type == key_type)
     }
 }
 
 #[derive(Debug, Clone, Copy)]
+/// A structurally checked, borrowed PSBT. Apply signing policy separately.
 pub struct Psbt<'a> {
     bytes: &'a [u8],
     tx: Tx<'a>,
@@ -210,36 +260,138 @@ fn read_pair(bytes: &[u8]) -> Result<PairParts<'_>, PsbtError> {
     Ok((key_type, key_data, value, reader.rest, key))
 }
 
+// A full offset table for every pair can exceed the device's stack budget.
+// Index at most 256 keys (1 KiB) at a time. Offsets and lengths fit u16:
+// every nonempty key is inside a PSBT of at most 65,536 bytes, after its magic.
+const BLOCK: usize = 256;
+
+#[derive(Clone, Copy, Default)]
+struct KeySpan {
+    offset: u16,
+    len: u16,
+}
+
+impl KeySpan {
+    fn new(bytes: &[u8], key: &[u8]) -> Result<Self, PsbtError> {
+        // Both slices come from the same immutable map. Store only a relative
+        // byte position. All subsequent reads use bounds-checked slices.
+        let offset = key
+            .as_ptr()
+            .addr()
+            .checked_sub(bytes.as_ptr().addr())
+            .ok_or(PsbtError::Truncated)?;
+        Ok(Self {
+            offset: u16::try_from(offset).map_err(|_| PsbtError::TooLarge)?,
+            len: u16::try_from(key.len()).map_err(|_| PsbtError::TooLarge)?,
+        })
+    }
+
+    fn key(self, bytes: &[u8]) -> Result<&[u8], PsbtError> {
+        bytes
+            .get(usize::from(self.offset)..)
+            .and_then(|tail| tail.get(..usize::from(self.len)))
+            .ok_or(PsbtError::Truncated)
+    }
+}
+
+// Order by length first. A long key can only force a long comparison against
+// another equally long key. The original map and iterator never change order.
+fn compare_keys(left: &[u8], right: &[u8]) -> core::cmp::Ordering {
+    #[cfg(test)]
+    work::comparison();
+    let lengths = left.len().cmp(&right.len());
+    if !lengths.is_eq() {
+        return lengths;
+    }
+    for (a, b) in left.iter().zip(right) {
+        #[cfg(test)]
+        work::position();
+        if a != b {
+            return a.cmp(b);
+        }
+    }
+    core::cmp::Ordering::Equal
+}
+
+// Return the insertion position or fail on an exact full-key match.
+fn locate(bytes: &[u8], spans: &[KeySpan], query: &[u8], map: MapRef) -> Result<usize, PsbtError> {
+    let mut lo = 0;
+    let mut hi = spans.len();
+    while lo < hi {
+        let mid = usize::midpoint(lo, hi);
+        let span = spans.get(mid).ok_or(PsbtError::Truncated)?;
+        match compare_keys(span.key(bytes)?, query) {
+            core::cmp::Ordering::Equal => return Err(PsbtError::DuplicateKey(map)),
+            core::cmp::Ordering::Less => lo = mid.saturating_add(1),
+            core::cmp::Ordering::Greater => hi = mid,
+        }
+    }
+    Ok(lo)
+}
+
+fn next_key<'a>(rest: &mut &'a [u8]) -> Result<&'a [u8], PsbtError> {
+    let (_, _, _, next, key) = read_pair(rest)?;
+    #[cfg(test)]
+    work::reparse(rest.len().abs_diff(next.len()));
+    *rest = next;
+    Ok(key)
+}
+
+fn check_unique(bytes: &[u8], map: MapRef) -> Result<(), PsbtError> {
+    let mut rest = bytes;
+    let mut index = [KeySpan::default(); BLOCK];
+    while !rest.is_empty() {
+        // Detect duplicates within the block during ordered insertion.
+        let mut used = 0;
+        while used < BLOCK && !rest.is_empty() {
+            let key = next_key(&mut rest)?;
+            let pos = locate(
+                bytes,
+                index.get(..used).ok_or(PsbtError::Truncated)?,
+                key,
+                map,
+            )?;
+            let shifted = index.get_mut(pos..=used).ok_or(PsbtError::Truncated)?;
+            shifted.rotate_right(1);
+            *shifted.first_mut().ok_or(PsbtError::Truncated)? = KeySpan::new(bytes, key)?;
+            used = used.saturating_add(1);
+        }
+        // Check every later key against this block in at most nine probes.
+        // The suffix is nonempty only when all BLOCK slots are initialized.
+        let mut suffix = rest;
+        while !suffix.is_empty() {
+            locate(bytes, &index, next_key(&mut suffix)?, map)?;
+        }
+    }
+    Ok(())
+}
+
 fn parse_map<'a>(mut rest: &'a [u8], map: MapRef) -> Result<(Map<'a>, &'a [u8]), PsbtError> {
     let start = rest;
-    loop {
-        let Some(&first) = rest.first() else {
-            return Err(PsbtError::MissingMap(map));
+    // Keep the original first-error rule. A complete pair's duplicate key
+    // takes precedence over its shape error. Never scan beyond that error.
+    let end = loop {
+        match rest.first() {
+            None => break Err(PsbtError::MissingMap(map)),
+            Some(0) => break rest.get(1..).ok_or(PsbtError::Truncated),
+            _ => {}
+        }
+        let (kind, data, value, next, _) = match read_pair(rest) {
+            Ok(pair) => pair,
+            Err(error) => break Err(error),
         };
-        if first == 0 {
-            rest = rest.get(1..).ok_or(PsbtError::Truncated)?;
-            break;
-        }
-        let (key_type, key_data, value, next, key_slice) = read_pair(rest)?;
-        let mut previous = start;
-        while previous.as_ptr() != rest.as_ptr() {
-            let (_, _, _, after_previous, previous_key) = read_pair(previous)?;
-            if previous_key == key_slice {
-                return Err(PsbtError::DuplicateKey(map));
-            }
-            previous = after_previous;
-        }
-
-        check_shape(map, key_type, key_data, value)?;
         rest = next;
-    }
-    let consumed = start
+        if let Err(error) = check_shape(map, kind, data, value) {
+            break Err(error);
+        }
+    };
+    let len = start
         .len()
         .checked_sub(rest.len())
         .ok_or(PsbtError::Truncated)?;
-    let map_len = consumed.checked_sub(1).ok_or(PsbtError::Truncated)?;
-    let bytes = start.get(..map_len).ok_or(PsbtError::Truncated)?;
-    Ok((Map { bytes }, rest))
+    let bytes = start.get(..len).ok_or(PsbtError::Truncated)?;
+    check_unique(bytes, map)?;
+    Ok((Map { bytes }, end?))
 }
 
 fn valid_taproot_hash_value(value: &[u8]) -> bool {
@@ -352,8 +504,14 @@ fn check_shape(
     match map {
         MapRef::Global => match key_type {
             0x00 => bad(true, key_data.is_empty()),
+            // BIP174 requires one path element per level of the xpub.
             0x01 => bad(
-                value.len() >= 4 && value.len().checked_sub(4).is_some_and(|n| n % 4 == 0),
+                key_data.get(4).is_some_and(|depth| {
+                    usize::from(*depth)
+                        .checked_add(1)
+                        .and_then(|n| n.checked_mul(4))
+                        == Some(value.len())
+                }),
                 key_data.len() == 78,
             ),
             0xfb => bad(value.len() == 4, key_data.is_empty()),
@@ -426,6 +584,7 @@ fn compact_size_at(bytes: &[u8]) -> Option<(usize, usize)> {
 }
 
 impl<'a> Psbt<'a> {
+    /// Validate PSBT v0 structure and previous outpoints without copying transactions.
     pub fn parse(bytes: &'a [u8]) -> Result<Self, PsbtError> {
         if bytes.len() > MAX_PSBT_BYTES {
             return Err(PsbtError::TooLarge);
@@ -517,18 +676,22 @@ impl<'a> Psbt<'a> {
     }
 
     #[must_use]
+    /// The exact original serialization.
     pub fn bytes(&self) -> &'a [u8] {
         self.bytes
     }
     #[must_use]
+    /// The unsigned transaction.
     pub fn tx(&self) -> &Tx<'a> {
         &self.tx
     }
     #[must_use]
+    /// The global map, including the unsigned transaction.
     pub fn global(&self) -> Map<'a> {
         self.global
     }
     #[must_use]
+    /// Input map at a zero-based index, if present.
     pub fn input(&self, index: usize) -> Option<Map<'a>> {
         if index >= self.tx.input_count() {
             return None;
@@ -538,6 +701,7 @@ impl<'a> Psbt<'a> {
         })
     }
     #[must_use]
+    /// Output map at a zero-based index, if present.
     pub fn output(&self, index: usize) -> Option<Map<'a>> {
         if index >= self.tx.output_count() {
             return None;
@@ -594,5 +758,113 @@ mod tests {
         assert!(valid_tap_tree(&[0, 0xc0, 1, 0xaa]));
         assert!(!valid_tap_tree(&[]));
         assert!(!valid_tap_tree(&[0, 0xc0]));
+    }
+}
+
+// Test-only instrumentation for revision 7. Per-thread counters aggregate all
+// maps in one parse. No counters or benchmark fixtures enter the firmware.
+#[cfg(test)]
+mod work {
+    extern crate std;
+    use super::{MapRef, Psbt, PsbtError, MAX_PSBT_BYTES};
+    use core::cell::Cell;
+    use std::vec;
+
+    #[derive(Default, Clone, Copy, Debug)]
+    struct Counts {
+        comparisons: u64,
+        positions: u64,
+        pairs: u64,
+        wire: u64,
+    }
+
+    std::thread_local! {
+        static TOTAL: Cell<Counts> = Cell::new(Counts::default());
+    }
+
+    pub(super) fn comparison() {
+        TOTAL.with(|c| {
+            let mut n = c.get();
+            n.comparisons = n.comparisons.checked_add(1).unwrap();
+            c.set(n);
+        });
+    }
+
+    pub(super) fn position() {
+        TOTAL.with(|c| {
+            let mut n = c.get();
+            n.positions = n.positions.checked_add(1).unwrap();
+            c.set(n);
+        });
+    }
+
+    pub(super) fn reparse(bytes: usize) {
+        TOTAL.with(|c| {
+            let mut n = c.get();
+            n.pairs = n.pairs.checked_add(1).unwrap();
+            n.wire = n.wire.checked_add(bytes as u64).unwrap();
+            c.set(n);
+        });
+    }
+
+    fn measure(bytes: &[u8], expected: PsbtError) -> Counts {
+        TOTAL.with(|c| c.set(Counts::default()));
+        assert_eq!(Psbt::parse(bytes).unwrap_err(), expected);
+        let counts = TOTAL.with(Cell::get);
+        std::println!("{counts:?}");
+        assert!((1..=16_906_482).contains(&counts.comparisons));
+        assert!((1..=50_724_864).contains(&counts.positions));
+        assert!((1..=1_878_498).contains(&counts.pairs));
+        // Spans store both offset and length, so no extra framing probes.
+        assert!((1..=5_636_096).contains(&counts.wire));
+        counts
+    }
+
+    #[test]
+    fn maximum_density_unique_global_map() {
+        let mut raw = b"psbt\xff".to_vec();
+        // 250 single-byte opaque types (2..=252 except version). Adding
+        // unsigned tx, xpub or version would cost more than a two-byte key.
+        // This full map must reach NoUnsignedTx after duplicate detection.
+        for kind in (2..=252).filter(|&k| k != 0xfb) {
+            raw.extend([1, kind, 0]);
+        }
+        // 64,780 bytes left before the separator, exactly 16,195 more pairs.
+        for i in 0..16_195u16 {
+            let [hi, lo] = i.to_be_bytes();
+            raw.extend([2, hi.checked_add(2).unwrap(), lo, 0]);
+        }
+        raw.push(0);
+        assert_eq!(raw.len(), MAX_PSBT_BYTES);
+        let counts = measure(&raw, PsbtError::NoUnsignedTx);
+        assert!(counts.pairs >= 16_445);
+        // The last pair now repeats the first two-byte key, across 64 blocks.
+        raw[65_532..65_534].copy_from_slice(&[2, 0]);
+        measure(&raw, PsbtError::DuplicateKey(MapRef::Global));
+    }
+
+    #[test]
+    fn long_common_prefixes_and_duplicate_precedence() {
+        let mut raw = b"psbt\xff".to_vec();
+        for i in (0..1927u16).rev() {
+            raw.push(32);
+            raw.extend([0x77; 30]);
+            raw.extend(i.to_be_bytes());
+            raw.push(0);
+        }
+        // A last distinct, shorter field exactly fills the 65,536-byte PSBT.
+        raw.extend([1, 0x78, 9]);
+        raw.extend([0; 9]);
+        raw.push(0);
+        assert_eq!(raw.len(), MAX_PSBT_BYTES);
+        let counts = measure(&raw, PsbtError::NoUnsignedTx);
+        assert!(counts.positions > counts.comparisons.checked_mul(25).unwrap());
+        // A duplicate before truncated framing must still take precedence.
+        let mut duplicate = vec![1, 0x77, 0];
+        duplicate.extend([1, 0x77, 0, 253]);
+        assert_eq!(
+            super::parse_map(&duplicate, MapRef::Global).unwrap_err(),
+            PsbtError::DuplicateKey(MapRef::Global)
+        );
     }
 }

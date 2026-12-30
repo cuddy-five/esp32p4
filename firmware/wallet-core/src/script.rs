@@ -1,13 +1,17 @@
 //! Output script classification for the first signer.
-#![allow(missing_docs)]
 
 /// The output script kinds accepted by the first signer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputKind {
+    /// Witness version zero public key hash.
     P2wpkh,
+    /// Witness version zero script hash.
     P2wsh,
+    /// Taproot witness version one.
     P2tr,
+    /// Legacy public key hash.
     P2pkh,
+    /// Legacy script hash.
     P2sh,
 }
 

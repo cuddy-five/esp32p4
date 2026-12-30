@@ -1,42 +1,93 @@
 //! The first-signer acceptance policy.
-#![allow(missing_docs)]
 
 use crate::psbt::{Psbt, PsbtError};
 use crate::script::{classify, OutputKind};
 
+/// Maximum individual or aggregate amount in satoshis.
 pub const MAX_MONEY: u64 = 2_100_000_000_000_000;
+/// Maximum allowed transaction fee in satoshis.
 pub const MAX_FEE: u64 = 10_000_000;
+/// The first signer's permitted signature hash type.
 pub const UNIFIED_ALL: u32 = 0x21;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Resource bound exceeded by a PSBT.
 pub enum Limit {
+    /// Encoded length.
     Bytes,
+    /// Number of inputs.
     Inputs,
+    /// Number of outputs.
     Outputs,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Reason an amount, total or fee is unacceptable.
 pub enum MoneyLimit {
+    /// An individual input or output exceeds the monetary cap.
     Amount,
+    /// A running sum exceeds the monetary cap.
     Total,
+    /// Payments exceed the declared spent amounts.
     OutputsExceedInputs,
+    /// The implied fee exceeds the permitted maximum.
     Fee,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// First reason a PSBT cannot proceed under the first-signer rules.
 pub enum Refusal {
+    /// Structural parsing failed.
     Malformed(PsbtError),
+    /// Only PSBT version zero is supported.
     NotVersion0,
+    /// The message exceeds a resource bound.
     OverLimit(Limit),
-    ScriptSigNotEmpty { input: usize },
+    /// An unsigned input already has a scriptSig.
+    ScriptSigNotEmpty {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// The transaction has no outputs.
     NoOutputs,
-    MissingSpentOutput { input: usize },
-    SpentOutputNotP2wpkh { input: usize },
-    PreviousTxMismatch { input: usize },
-    HashType { input: usize },
-    AlreadySigned { input: usize },
-    UnsupportedField { input: usize, key_type: u64 },
-    UnsupportedOutput { output: usize },
+    /// An input lacks a witness UTXO.
+    MissingSpentOutput {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// The referenced script is outside the supported input type.
+    SpentOutputNotP2wpkh {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// The previous transaction disagrees with the outpoint or spent output.
+    PreviousTxMismatch {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// The requested signature hash type is unsupported.
+    HashType {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// The input contains a signature or finalized field.
+    AlreadySigned {
+        /// Zero-based input index.
+        input: usize,
+    },
+    /// The input includes a field excluded by first-signer policy.
+    UnsupportedField {
+        /// Zero-based input index.
+        input: usize,
+        /// Numeric field type.
+        key_type: u64,
+    },
+    /// An output uses an unsupported payment script.
+    UnsupportedOutput {
+        /// Zero-based output index.
+        output: usize,
+    },
+    /// The transaction failed a monetary check.
     Money(MoneyLimit),
 }
 
@@ -70,14 +121,20 @@ impl core::fmt::Display for Refusal {
 impl core::error::Error for Refusal {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// An output summary without an ownership or change determination.
 pub struct Payment<'a> {
+    /// Zero-based position in the transaction.
     pub index: usize,
+    /// Recognized script template.
     pub kind: OutputKind,
+    /// Complete scriptPubKey bytes.
     pub script: &'a [u8],
+    /// Payment value in satoshis.
     pub amount: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
+/// A policy-checked message. Ownership and key paths still require validation.
 pub struct Checked<'a> {
     psbt: Psbt<'a>,
     spent: u64,
@@ -86,17 +143,21 @@ pub struct Checked<'a> {
 
 impl<'a> Checked<'a> {
     #[must_use]
+    /// Borrow the parsed message.
     pub fn psbt(&self) -> &Psbt<'a> {
         &self.psbt
     }
     #[must_use]
+    /// Total declared input value in satoshis.
     pub fn spent(&self) -> u64 {
         self.spent
     }
     #[must_use]
+    /// Declared input total minus payments, in satoshis.
     pub fn fee(&self) -> u64 {
         self.fee
     }
+    /// Enumerate all payments in transaction order.
     pub fn payments(&self) -> impl Iterator<Item = Payment<'a>> + '_ {
         self.psbt
             .tx()
@@ -114,6 +175,7 @@ impl<'a> Checked<'a> {
     }
 }
 
+/// Apply the structural and key-independent first-signer rules.
 pub fn check(bytes: &[u8]) -> Result<Checked<'_>, Refusal> {
     let psbt = Psbt::parse(bytes).map_err(|error| match error {
         PsbtError::TooLarge => Refusal::OverLimit(Limit::Bytes),

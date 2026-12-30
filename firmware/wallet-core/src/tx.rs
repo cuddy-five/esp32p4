@@ -113,7 +113,6 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// The part of `before` that was read to reach `after`.
 // PSBT_IN_FINAL_SCRIPTWITNESS is exactly one serialized witness stack.
 pub(crate) fn valid_witness_stack(bytes: &[u8]) -> bool {
     let mut reader = Reader { rest: bytes };
@@ -187,6 +186,7 @@ pub(crate) fn previous_tx(bytes: &[u8], index: u32) -> Option<PreviousTx<'_>> {
     })
 }
 
+/// The part of `before` that was read to reach `after`.
 fn consumed<'a>(before: &'a [u8], after: &[u8]) -> Result<&'a [u8], TxError> {
     let len = before
         .len()

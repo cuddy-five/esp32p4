@@ -153,3 +153,25 @@ fn valid_knots_vectors_parse_except_the_zero_input_case() {
     }
     assert!(failures.is_empty(), "unexpected refusals: {failures:?}");
 }
+
+#[test]
+fn workflow_vector_psbts_also_survive_every_prefix() {
+    // The pinned workflow examples mix PSBTs with other strings. Only
+    // decode PSBT payloads and fail if any expected occurrence disappears.
+    for (section, expected) in [
+        ("creator", 1),
+        ("signer", 12),
+        ("combiner", 6),
+        ("finalizer", 2),
+        ("extractor", 1),
+    ] {
+        let entries = json_string_array(section);
+        let payloads: Vec<_> = entries.iter().filter(|s| s.starts_with("cHNidP")).collect();
+        assert_eq!(payloads.len(), expected, "{section}");
+        for text in payloads {
+            let bytes = decode_base64(text).expect("workflow PSBT");
+            assert!(bytes.starts_with(b"psbt\xff"));
+            check_prefixes(&bytes);
+        }
+    }
+}
