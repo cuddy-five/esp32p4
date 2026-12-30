@@ -1,0 +1,117 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-plan-revision-4",
+  "created_at": "2026-12-23T23:42:28Z",
+  "producer": {
+    "kind": "agent",
+    "name": "reviewer",
+    "role": "reviewer"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-4",
+  "subject": {
+    "sha": "e4695158732f87eb2455ca605bf2f13528ba0290"
+  },
+  "review_kind": "plan",
+  "verdict": "block",
+  "summary": "The revision substantively addresses the four latest findings on BIP371 grammar/tests, exhaustive byte substitutions, hostile-work measurement, and the conditional identity preflight; it also clarifies that the Knots fixture and provenance file are read-only. Do not approve yet: the ac-2 preservation test is less explicit than the prior plan’s direct assertions, and the work thresholds can be chosen after measurements. The required runtime model-family evidence is not available for this review.",
+  "overseer_note": "Reviewed the untracked plan-revision-4.json in the local tree at the requester-supplied PR HEAD e4695158732f87eb2455ca605bf2f13528ba0290; the plan file itself is uncommitted and therefore is not identified by that SHA. The planned implementation paths are within task scope, and the fixture/provenance paths are explicitly read-only and omitted from files_touched. ac-1 through ac-9 are retained, with ac-2 needing a more explicit test assertion. The four latest findings are substantially addressed as follows: f-1 now gives the BIP371/BIP341 grammars and concrete negative cases; f-2 specifies all 92,820 distinct single-byte substitutions; f-3 is clarified as read-only; f-4 has a blocking trusted-runtime preflight and pause/owner-route fallback. The hostile-work step now counts pair comparisons, actual key bytes, re-reading and stack, and requires numeric thresholds plus auditor review, but does not require thresholds to be fixed before measurement. The requester reports that the parent session fetched the pinned BIP sources; I did not independently fetch them, so I do not claim independent source verification. Actual model identities/families remain unknown; I do not claim cross-family independence or that the preflight passed. No tests or schema validation were run, as requested. I made no changes or external comments. The shell’s read-only enforcement was not independently verified.",
+  "confidence": 0.87,
+  "findings": [
+    {
+      "id": "f-5",
+      "severity": "high",
+      "category": "testing",
+      "message": "The ac-2 test wording regresses from the prior plan’s explicit direct assertions. It says to preserve pair bytes/order, including a high key type, proprietary data and global xpub, but does not require tests to inspect each pair’s type, key data and value and assert exact order across global, input and output maps. A test could check only selected examples and still miss reordering or altered bytes in another map.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-4.json",
+      "line": 77,
+      "suggestion": "Require direct Map::pairs assertions for every map category, comparing the full ordered sequence of key type, key data and value bytes, including repeated types with distinct key data, proprietary data, global xpub and an unknown type above 0x02000000 (ideally also u64::MAX)."
+    },
+    {
+      "id": "f-6",
+      "severity": "high",
+      "category": "performance",
+      "message": "The revised work assessment correctly labels 21,843 pairs and 238,547,403 comparisons as loose upper bounds, then requires actual counters for common-prefix and dense unique-key maps. However, it only requires thresholds to be documented “before accepting results”; it does not require them to be set before measurements. That permits selecting an acceptance threshold after seeing the result, weakening the hostile-input acceptance gate.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-4.json",
+      "line": 107,
+      "suggestion": "Require the independent security auditor to approve and record deterministic numeric thresholds and their rationale before the benchmark runs. Define the key-byte counter as bytes actually examined by the equality comparison, and retain the stated remediation-or-halt rule if thresholds are absent or exceeded."
+    },
+    {
+      "id": "f-7",
+      "severity": "high",
+      "category": "policy",
+      "message": "The plan’s trusted-runtime identity preflight is an appropriate blocking safeguard, but no trusted runtime evidence establishes this reviewer’s actual model family or the required cross-family relationship. This review therefore cannot clear the independent-review gate or attest cross-family independence.",
+      "blocking": true,
+      "path": ".github/control-plane/records/task_psbt-v0-reader/plan-revision-4.json",
+      "line": 33,
+      "suggestion": "Keep the preflight blocking. Obtain trusted runtime identity/family evidence or an owner-authorized review route before treating this review as satisfying the independent-review step; do not infer identity from a profile or role label."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "ac-1: Parser refusals include known-key shapes, with planned BIP174/BIP371 checks and tests.",
+      "criterion_id": "ac-1",
+      "satisfied": true,
+      "notes": "The plan specifies BIP371 derivation, script-path signature and output-tree grammars, BIP341 control-block bounds, and negative cases. Remaining-key checks and the task’s refusal tests are retained."
+    },
+    {
+      "item": "ac-2: Unknown/proprietary fields and global xpub remain in original order and bytes.",
+      "criterion_id": "ac-2",
+      "satisfied": false,
+      "notes": "Preservation is required, but direct exact-byte/order assertions across every map category are not explicit; see f-5."
+    },
+    {
+      "item": "ac-3: PSBT size and input/output limits are tested at and beyond their bounds.",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "The plan retains the task acceptance and inside/outside test requirements."
+    },
+    {
+      "item": "ac-4: Policy refusals return the named reason and are tested.",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "The acceptance-test step retains the task’s exact named refusal and boundary-case requirements."
+    },
+    {
+      "item": "ac-5: Checked reports spent total, fee and every output without claiming change.",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "The criterion remains unchanged and is included in the planned acceptance tests."
+    },
+    {
+      "item": "ac-6: Each refusal has an inside and outside case based on the documented vector.",
+      "criterion_id": "ac-6",
+      "satisfied": true,
+      "notes": "The plan explicitly retains the task’s inside/outside cases and exact refusal reasons."
+    },
+    {
+      "item": "ac-7: The pinned Knots fixture, provenance, hash and vector behavior are checked.",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "The fixture and provenance are explicitly read-only; the unchanged task criterion and its hash/vector checks are retained."
+    },
+    {
+      "item": "ac-8: Prefix and every single-byte-change no-panic tests and source constraints are retained.",
+      "criterion_id": "ac-8",
+      "satisfied": true,
+      "notes": "The plan specifies every prefix and 92,820 distinct byte substitutions, plus the task’s no-heap/no-unsafe and protected-file constraints."
+    },
+    {
+      "item": "ac-9: Required checks run and the unified-sighash checker result is compared with main.",
+      "criterion_id": "ac-9",
+      "satisfied": true,
+      "notes": "The final verification step requires the checker result and exit status to be compared with main; required checks are listed."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}

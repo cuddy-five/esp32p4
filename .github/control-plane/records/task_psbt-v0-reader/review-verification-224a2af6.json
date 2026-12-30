@@ -1,0 +1,94 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-verification-224a2af6",
+  "created_at": "2026-12-30T04:17:25Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/independent-verifier",
+    "role": "verifier",
+    "model": "GPT-6",
+    "run_id": "/root/verifier"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "evidence_82fc28525cc745ac9cd25d1acf2ec8fc"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-7",
+  "evidence_id": "evidence_82fc28525cc745ac9cd25d1acf2ec8fc",
+  "subject": {
+    "sha": "224a2af6cdde21911519538d68db9ae7714dff3a"
+  },
+  "review_kind": "verification",
+  "verdict": "approve",
+  "findings": [],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "annotations": {
+    "model_family": "GPT",
+    "independence": "Separate Codex verifier session /root/verifier based on GPT-6. Exact model routing unknown. I verified the supplied handoff and separate favorable code and security reviews for this SHA before collecting results. The coordinator provided live plan approval and halt status. My checks apply only to the local code commit. I did not change the repository, publish, or merge.",
+    "base_sha": "bfb537328a1bb18a71124b0c380395ee46524a36",
+    "work": "Checked the advance limits from /root/limits. Each complete record needs at least three bytes after the five-byte header, so at most 21,843 enter duplicate checking across all maps. For each record there is one insertion pass plus one query per preceding 256-entry block in its map, at most 86 passes even on error. Each search has at most nine comparisons, each inspecting at most the query length. This yields 16,906,482 comparisons and 50,724,864 positions, 1,878,498 pair reparses and 5,636,096 wire bytes. No partial framing probes. At most 255 existing spans shift per insertion. Measured runs fit every limit. I reproduced the conservative 8,376-byte optimized stack bound for this host build."
+  },
+  "summary": "All nine criteria passed independent verification of 224a2af6 against the recorded main revision. The repaired code leaves the Knots fixture and provenance file untouched. No blocking finding.",
+  "overseer_note": "The reader accepted all 19 required valid examples and refused the zero-input example and all 42 decodable invalid cases. All 41 Rust and 430 Node tests passed. The largest test messages stayed within the approved work limits, and the host stack bound was 8,376 bytes against the 16,384-byte allowance. The RISC-V library built successfully. Device memory and timing remain untested. This reader neither proves ownership nor signs payments. The coordinator should recheck the live gates after recording these results and leave the merge decision to the owner.",
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Structural errors",
+      "satisfied": true,
+      "notes": "Inspected parser and reran framing, unsigned transaction, scriptSig, version, duplicate, missing map, trailing data, xpub depth and taproot grammar tests. Full previous transactions accept checked witness stacks and validate the non-witness ID and selected index. Global witness serialization fails."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Ordered maps",
+      "satisfied": true,
+      "notes": "Direct iterator comparisons covered the global, both input and both output maps with complete keys and values, including xpub, proprietary entries, repeated types and u64::MAX."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Early resource bounds",
+      "satisfied": true,
+      "notes": "Tests accepted 65,536 bytes and 16 inputs and outputs, refused one more byte before magic and one more input or output before missing maps."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Policy refusals",
+      "satisfied": true,
+      "notes": "Confirmed the mandatory P2WPKH spent output, optional matching previous output, absent or 0x21 hash type, excluded input fields, five permitted payment templates, positive output count and amount, total and fee boundaries."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Summary",
+      "satisfied": true,
+      "notes": "The documented example reports 100,000 spent, 1,000 fee and outputs 60,000 and 39,000 with correct indices, kinds and scripts. No change claim."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Refusal pairs",
+      "satisfied": true,
+      "notes": "Reviewed base round trip, accepted controls, documented field variations and exact errors from structural, resource, policy and monetary tests."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "Knots examples",
+      "satisfied": true,
+      "notes": "Pinned hashes match. Independently confirmed all expected parses and refusals, including valid[5] and the two diagnostic-bearing examples."
+    },
+    {
+      "criterion_id": "ac-8",
+      "item": "Robustness and protected paths",
+      "satisfied": true,
+      "notes": "All prefixes and 364 × 255 substitutions completed. Runtime uses borrowed data and fixed arrays without heap or unsafe code. No changes to protected files, dependencies or workspace lints. The task records are excluded by the evidence CLI."
+    },
+    {
+      "criterion_id": "ac-9",
+      "item": "Required gates",
+      "satisfied": true,
+      "notes": "Firmware, Node, working and full diff whitespace checks passed. The checker matched all 166 main results byte for byte with zero exits."
+    }
+  ]
+}

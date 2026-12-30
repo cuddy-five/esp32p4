@@ -1,0 +1,106 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_psbt-v0-reader-security-224a2af6",
+  "created_at": "2026-12-30T04:14:08Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/pr42-security-auditor",
+    "role": "security_auditor",
+    "model": "GPT-6",
+    "run_id": "/root/security_review"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_psbt-v0-reader-7"
+  },
+  "annotations": {
+    "model_family": "GPT",
+    "identity_basis": "Fresh independent Codex session /root/security_review, identified here as based on GPT-6. Exact served variant and Copilot routing unknown. I did not produce the code, plan, pre-measurement thresholds, code review or verification. Same-family reviews permitted under the 2026-12-23 owner decision in ADR 0003.",
+    "authorization": "The coordinator supplied the live plan approval and halt check. I checked the recorded favorable revision 7 plan review, task boundaries and base firmware review requirements. I made no remote or repository changes. This assessment applies to the local code candidate only.",
+    "scope": "All nine firmware paths since main bfb537328a1bb18a71124b0c380395ee46524a36. The repair since 89a828c changes six permitted source/test files and leaves both pinned fixture and README untouched. Earlier task and plan records are process metadata. No workflow, guardrail or dependency change.",
+    "sources": "ADR 0004, project fork and Bitcoin standards references, supplied copies of BIP174 lines 97–337, BIP341 line 68, BIP371 lines 46–145 for bitcoin/bips ada341963ab3916e74c98e6de4ba48babc024a75. Independently reconstructed BIP141 non-witness txids for the pinned Knots examples with Python hashlib.",
+    "work_bound": "Auditor /root/limits set pre-measurement ceilings at 8fc736b. At most 21,843 complete pairs fit even on malformed paths. Each appears in at most 86 passes for 256-entry blocks. At most nine comparisons per search give 16,906,482 comparisons. Charge at most each query length per comparison, giving 50,724,864 byte positions or 101,449,728 operand bytes. At most 1,878,498 full pair reparses and 5,636,096 wire bytes revisited. Lengths stored in spans mean zero partial probes and zero extra length bytes. Shifts move at most 255 existing entries per insertion. Each block checks itself and all later entries. Shape or framing failures truncate the scan to complete records.",
+    "work_results": "I matched the instrumented results using a separate Python model. In order of comparisons, byte positions, pair reparses, wire bytes, the 16,445-unique-key dense map gave 4,259,192 / 4,321,159 / 536,445 / 2,145,530. Repeating a key across 64 blocks gave 131,057 / 50,839 / 16,445 / 65,530. The 1,927-long-key common-prefix case plus one short key gave 70,336 / 2,197,695 / 8,256 / 280,528. Both complete unique-key maps reach NoUnsignedTx. All fit the limits.",
+    "host_stack": "I reproduced objdump -dC and readelf -rW from the optimized x86-64 psbt_policy integration test executable (SHA-256 123817fb8a1ab98f38266f8b959bcd3706ae6818de496c71795e110c40e92829), traced calls, and checked the supplied libc leaf offsets. Conservative upper bound for both cases and all normal/error returns is 8,376 bytes against 16,384. Sum all 15 nonrecursive policy, parser, iterator and SHA frames, including siblings and return addresses, 4,888 bytes. Add 15 × 128 red zones, 1,024 additional caller result storage and 4 × 136 for bcmp, memcpy, memmove and memset. Panic branches from rotate and count arithmetic are unreachable under the checked ranges. Host bound only. Device stack and latency unknown.",
+    "audit_limits": "I reviewed the coordinator's firmware, short work-counter and Node logs and compared the two unified checker outputs. I did not rerun the release gate or verify GitHub settings. My first independent fixture decoder mistook the unsigned zero-input vector for witness format and stopped. Restricting witness interpretation to full previous transactions resolved this and all 20 valid examples were accounted for."
+  },
+  "task_id": "task_psbt-v0-reader",
+  "plan_id": "plan_psbt-v0-reader-7",
+  "subject": {
+    "sha": "224a2af6cdde21911519538d68db9ae7714dff3a",
+    "pull_request": {
+      "number": 42,
+      "head_sha": "224a2af6cdde21911519538d68db9ae7714dff3a",
+      "base_sha": "bfb537328a1bb18a71124b0c380395ee46524a36",
+      "base_ref": "main",
+      "url": "https://github.com/cuddy-five/esp32p4/pull/42"
+    }
+  },
+  "review_kind": "security",
+  "verdict": "approve",
+  "summary": "No blocking security finding in the scoped, key-independent PSBT reader. The structural and policy boundaries hold for the reviewed code, and the work and host stack limits have conservative bounds.",
+  "overseer_note": "I checked the full firmware change at 224a2af6. The reader permits witness serialization for full previous transactions while rejecting it in the unsigned transaction and checks that the referenced payment matches. I independently confirmed the transaction IDs in all nine examples that supply previous transactions. Duplicate keys still fail across block boundaries. The hostile examples and the conservative host stack bound fit the limits set before testing. The reader handles public transaction data only. It cannot establish ownership, identify change, authorize spending or sign. The separate verifier should rerun the checks at this same commit. Device behavior remains untested and any merge decision stays with the owner.",
+  "confidence": 0.95,
+  "findings": [],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Named structural errors and previous outpoints",
+      "satisfied": true,
+      "notes": "Checked canonical lengths and types, framing, map counts, full-key duplicates, version, field shapes, BIP371 derivation paths, control blocks and iterative tree reconstruction. The global transaction still uses unchanged Tx::parse. Full previous transactions check flags, every witness stack, exact end, index and double SHA-256 of version, body and lock time."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Map preservation",
+      "satisfied": true,
+      "notes": "The index stores spans separately and never reorders the wire bytes. The test compares complete type, data and value sequences for all five maps including repeated types, proprietary fields, xpub and full-width u64 types."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Resource checks",
+      "satisfied": true,
+      "notes": "65,536 bytes checked before magic. Counts of 16 each checked before input or output maps. Tests cover inclusive and one-over limits and precedence."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Key-independent policy",
+      "satisfied": true,
+      "notes": "All inputs require P2WPKH witness UTXOs. Both canonical spent outputs must agree when supplied. Only absent or full 32-bit 0x21 declarations pass. Signed, finalized, script, preimage and taproot input fields fail. Checked sums, fee, nonempty output set and exact five templates enforced."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Summary visibility",
+      "satisfied": true,
+      "notes": "Private Checked construction gates all payments. Borrowed, immutable transaction bytes, original indices, kinds, scripts, amounts, total spent and fee are covered. No change designation."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Boundary refusal tests",
+      "satisfied": true,
+      "notes": "Reviewed the 364-byte reference, round-trip builder, controlled field changes, accepted controls and exact refusal assertions for malformed, unsupported and monetary cases."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "Pinned examples",
+      "satisfied": true,
+      "notes": "Verified fixture SHA-256 and Git blob. Independent decoding found only valid[5] with zero inputs, eight witness previous transactions at indices 0, 2, 6, 7, 10, 11, 12 and 13, and one legacy at 3. All previous IDs and indices matched. Tests require 19 successful parses, 40 decodable invalid refusals plus two message-bearing cases. Only invalid[18] fails base64."
+    },
+    {
+      "criterion_id": "ac-8",
+      "item": "Panic and memory review",
+      "satisfied": true,
+      "notes": "Every decoded fixture prefix, additional workflow examples and 364 × 255 substitutions are exercised. Counts consume bounded bytes or return an error. The 32-byte split uses an exact 36-byte outpoint. Rotation uses a checked nonempty inclusive span. Runtime remains no_std with no heap or unsafe code. No protected file changed."
+    },
+    {
+      "criterion_id": "ac-9",
+      "item": "Required host checks",
+      "satisfied": true,
+      "notes": "I ran git diff --check origin/main HEAD successfully and compared the byte-identical checker logs with 166 matches on each side. Coordinator reports zero exits. Reviewed passing candidate logs for the firmware gate including 41 Rust tests and the RISC-V library build, and npm test with 430 successes. Independent verification follows this audit."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  }
+}

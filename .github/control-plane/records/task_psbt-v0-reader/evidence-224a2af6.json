@@ -1,0 +1,140 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_82fc28525cc745ac9cd25d1acf2ec8fc",
+  "created_at": "2026-12-30T04:17:25Z",
+  "collected_at": "2026-12-30T04:17:25Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/independent-verifier",
+    "role": "verifier",
+    "model": "GPT-6",
+    "run_id": "/root/verifier"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4"
+    },
+    "sha": "224a2af6cdde21911519538d68db9ae7714dff3a"
+  },
+  "checks": [
+    {
+      "name": "bash scripts/gates/firmware-check.sh",
+      "conclusion": "success",
+      "duration_seconds": 35.8,
+      "required": true
+    },
+    {
+      "name": "git diff --check",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "git diff --check bfb537328a1bb18a71124b0c380395ee46524a36 HEAD",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+      "conclusion": "success",
+      "duration_seconds": 0.1,
+      "required": true
+    },
+    {
+      "name": "npm test",
+      "conclusion": "success"
+    },
+    {
+      "name": "cargo test --manifest-path firmware/Cargo.toml -p wallet-core --locked",
+      "conclusion": "success"
+    },
+    {
+      "name": "cd firmware/wallet-core && cargo test --release --offline --locked --lib psbt::work -- --nocapture --test-threads=1",
+      "conclusion": "success"
+    },
+    {
+      "name": "cd firmware/wallet-core && cargo test --release --locked --offline --test psbt_policy --no-run",
+      "conclusion": "success"
+    },
+    {
+      "name": "npm run validate:examples",
+      "conclusion": "success"
+    },
+    {
+      "name": "node src/cli.js policy check",
+      "conclusion": "success"
+    },
+    {
+      "name": "node src/cli.js validate .github/control-plane/records/task_psbt-v0-reader/*.json /tmp/pr42-handoff.json /tmp/pr42-{code,security}-final.json",
+      "conclusion": "success"
+    },
+    {
+      "name": "Compare checker results using git archive of main and cmp",
+      "conclusion": "success"
+    }
+  ],
+  "diff": {
+    "base_sha": "bfb537328a1bb18a71124b0c380395ee46524a36",
+    "files_changed": 9,
+    "additions": 2372,
+    "deletions": 3,
+    "paths": [
+      "firmware/wallet-core/src/lib.rs",
+      "firmware/wallet-core/src/policy.rs",
+      "firmware/wallet-core/src/psbt.rs",
+      "firmware/wallet-core/src/script.rs",
+      "firmware/wallet-core/src/tx.rs",
+      "firmware/wallet-core/tests/data/README.md",
+      "firmware/wallet-core/tests/data/rpc_psbt.json",
+      "firmware/wallet-core/tests/psbt_policy.rs",
+      "firmware/wallet-core/tests/psbt_vectors.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "codex/independent-verifier"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "warn",
+      "details": "usd: unknown (not measured) of 3, wall_clock_seconds: unknown (not measured) of 14400",
+      "evaluated_by": "codex/independent-verifier"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "pass",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Mapping is not proof of completed reviews.",
+      "evaluated_by": "codex/independent-verifier"
+    }
+  ],
+  "tests": {
+    "total": 471,
+    "passed": 471,
+    "failed": 0,
+    "skipped": 0
+  },
+  "annotations": {
+    "model_family": "GPT",
+    "environment": "Independent Codex verifier /root/verifier based on GPT-6. Exact serving variant and routing unknown. Clean checkout, Node v24.22.3, Rust 1.97.0 x86_64 Linux, offline Cargo and separate empty target directory. The sandboxed evidence CLI initially failed at Git comparison before collecting checks. Rerunning with subprocess access succeeded. npm test ran separately with that access.",
+    "collection": "The evidence CLI collected the diff and first four checks. I appended the other checks from their own exit codes. The total includes the 41 Rust host tests and 430 Node tests once, excluding repeat runs and additional probes. The firmware gate passed formatting, Clippy with warnings denied, host tests and a locked release no_std build for riscv32imafc-unknown-none-elf. Seven examples, declarations and 18 task, plan, handoff and review documents validated. No physical hardware tested.",
+    "checker": "Verified the Knots revision a7c4617524c334f542484bfef3919b9f12573840 provenance note, file SHA-256 and Git blob hashes. Used git archive of the exact diff base to extract the checker and fixture in a temporary directory and ran the same python3 command there. Both ended with status 0 and cmp found identical output, 166 reproduced and zero mismatches.",
+    "fixture": "rpc_psbt.json Git blob 1ccc5e0ba0c1945f243dbedbcc6163b5a202a08d and SHA-256 898f22ccc12e2f1f5b4476eb5e742d6fe180b9a38d60c844470d5d72884b140e. In addition to the tests, I decoded the pinned JSON with Python json and strict base64. A separate temporary rustc harness linked to the release library checked parse and original bytes on 19 valid examples, the exact zero-input error on valid[5], and 42 policy refusals. Only invalid[18] failed decoding. Including another 22 workflow payloads it ran policy::check on 45,528 prefixes, including empty and full lengths. The checked-in tests additionally covered the 365 base prefixes and 92,820 distinct substitutions.",
+    "work_columns": "comparisons, key positions, operand bytes, pairs reparsed, wire bytes reread, partial length probes, extra length bytes, combined reread bytes. The last three follow from storing key spans without separate framing lookups.",
+    "approved_maxima": "16906482, 50724864, 101449728, 1878498, 5636096, 16906482, 50719446, 56355542",
+    "dense_16445": "4259192, 4321159, 8642318, 536445, 2145530, 0, 0, 2145530",
+    "dense_duplicate": "131057, 50839, 101678, 16445, 65530, 0, 0, 65530",
+    "common_prefix": "70336, 2197695, 4395390, 8256, 280528, 0, 0, 280528",
+    "stack": "Rebuilt optimized psbt_policy executable, SHA-256 123817fb8a1ab98f38266f8b959bcd3706ae6818de496c71795e110c40e92829. I parsed objdump -dC --no-show-raw-insn and readelf -rW, followed direct, GOT and register calls, and summed pushes, subtractions from rsp and 8-byte return addresses for all 15 reader, policy, iterator and hash functions, even siblings. Frames in address order were 96, 944, 1328, 16, 96, 16, 8, 56, 368, 1488, 8, 48, 144, 224 and 48 bytes. No recursive calls. Bounded input lengths and nonempty rotation ranges exclude panic-only edges. Resolved host libc memcpy and memmove at offset 0x17b800, memset at 0x17c080 and bcmp at 0x172200. Following branch targets from those offsets found no calls or stack changes. With 15 full red zones, 1024 bytes for the caller result (observed policy and parse results 640 and 624 respectively) and four 136-byte libc allowances, the static upper bound is 4888 + 1920 + 1024 + 544 = 8376 bytes. Approved host maximum 16384. This excludes fixtures and unrelated caller frames and makes no target stack or timing claim."
+  }
+}

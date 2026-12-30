@@ -5,9 +5,10 @@
 //! hostile: every read is bounds-checked and a malformed transaction is an
 //! error, never a panic.
 //!
-//! Only the original serialization without witness data is accepted. That is
-//! the form BIP174 requires for the unsigned transaction inside a PSBT, and a
-//! signer needs no other.
+//! The unsigned transaction must use original serialization (BIP174).
+//! Only the private previous-transaction reader also accepts witness data.
+
+use bitcoin_hashes::{sha256, HashEngine as _};
 
 /// The largest length a compact size may declare (`MAX_SIZE` in Bitcoin).
 const MAX_SIZE: u64 = 0x0200_0000;
@@ -83,6 +84,15 @@ impl<'a> Reader<'a> {
         self.take(len)
     }
 
+    // Returns whether the serialized stack contains at least one item.
+    fn witness_stack(&mut self) -> Result<bool, TxError> {
+        let count = self.compact_size()?;
+        for _ in 0..count {
+            self.length_prefixed()?;
+        }
+        Ok(count != 0)
+    }
+
     fn input(&mut self) -> Result<Input<'a>, TxError> {
         Ok(Input {
             outpoint: self.array()?,
@@ -101,6 +111,79 @@ impl<'a> Reader<'a> {
             serialized: consumed(before, self.rest)?,
         })
     }
+}
+
+// PSBT_IN_FINAL_SCRIPTWITNESS is exactly one serialized witness stack.
+pub(crate) fn valid_witness_stack(bytes: &[u8]) -> bool {
+    let mut reader = Reader { rest: bytes };
+    reader.witness_stack().is_ok() && reader.rest.is_empty()
+}
+
+// One canonical serialized output, as used by PSBT_IN_WITNESS_UTXO.
+pub(crate) fn spent_output(bytes: &[u8]) -> Option<Output<'_>> {
+    let mut reader = Reader { rest: bytes };
+    let output = reader.output().ok()?;
+    reader.rest.is_empty().then_some(output)
+}
+
+pub(crate) struct PreviousTx<'a> {
+    pub(crate) txid: [u8; 32],
+    // A missing output is an outpoint mismatch, distinct from a malformed tx.
+    pub(crate) selected: Option<Output<'a>>,
+}
+
+// PSBT_IN_NON_WITNESS_UTXO contains a full transaction, possibly with
+// witness. Keep only the referenced output. Do not allocate per input or
+// output, even when a hostile count is much larger than the remaining bytes.
+pub(crate) fn previous_tx(bytes: &[u8], index: u32) -> Option<PreviousTx<'_>> {
+    let mut reader = Reader { rest: bytes };
+    let version = reader.take(4).ok()?;
+    let witness = reader.rest.first() == Some(&0);
+    if witness && reader.take(2).ok()? != [0, 1] {
+        return None;
+    }
+
+    let body_start = reader.rest;
+    let inputs = reader.compact_size().ok()?;
+    if inputs == 0 {
+        return None;
+    }
+    for _ in 0..inputs {
+        reader.input().ok()?;
+    }
+    let mut selected = None;
+    for n in 0..reader.compact_size().ok()? {
+        let output = reader.output().ok()?;
+        if n == u64::from(index) {
+            selected = Some(output);
+        }
+    }
+    let body = consumed(body_start, reader.rest).ok()?;
+    if witness {
+        let mut any_stack = false;
+        for _ in 0..inputs {
+            any_stack |= reader.witness_stack().ok()?;
+        }
+        if !any_stack {
+            return None;
+        }
+    }
+    let lock_time = reader.take(4).ok()?;
+    if !reader.rest.is_empty() {
+        return None;
+    }
+
+    // BIP141 txid excludes the marker, flag and all witness stacks. The
+    // original body slice includes both canonical input and output counts.
+    let mut engine = sha256::HashEngine::new();
+    engine.input(version);
+    engine.input(body);
+    engine.input(lock_time);
+    let first = sha256::Hash::from_engine(engine);
+    Some(PreviousTx {
+        txid: sha256::Hash::hash(first.as_ref()).to_byte_array(),
+        selected,
+    })
 }
 
 /// The part of `before` that was read to reach `after`.

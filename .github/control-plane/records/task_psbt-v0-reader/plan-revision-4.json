@@ -1,0 +1,172 @@
+{
+  "contract": "plan",
+  "schema_version": "1.0.0",
+  "id": "plan_psbt-v0-reader-4",
+  "created_at": "2026-12-23T23:40:34Z",
+  "producer": {
+    "kind": "agent",
+    "name": "planner",
+    "role": "planner"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_psbt-v0-reader"
+  },
+  "task_id": "task_psbt-v0-reader",
+  "supersedes": "plan_psbt-v0-reader-3",
+  "status": "proposed",
+  "summary": "Proposed replacement only; no approval is granted. Task ac-1 through ac-9, scope, and forbidden paths remain unchanged. Live PR #42 was rechecked open at head e4695158732f87eb2455ca605bf2f13528ba0290 (base main 209209dd35e070618b44472f19b57feb1eec5fc4); coordinator must recheck immediately before later work. Do not infer or claim any role's model identity or family.",
+  "steps": [
+    {
+      "id": "preflight",
+      "description": "Before review or implementation, coordinator rechecks live PR #42 head/state and records trusted-runtime observed model and family for planner, implementer, reviewer, security auditor, and verifier. Configured profiles, labels, or model pins are not evidence. If evidence or required family independence is unavailable, pause sensitive review/implementation and ask the owner to provide or authorize a review route; never fabricate identities.",
+      "kind": "investigate",
+      "role": "coordinator",
+      "files_touched": [],
+      "tests": [
+        "Record current PR head/state and trusted-runtime role/model-family evidence for all five roles."
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "independent-review",
+      "description": "A different-family independent reviewer reviews this exact plan and explicitly marks prior findings f-1..f-4 resolved or unresolved. f-1: use the pinned BIP371 grammars and negative tests below. f-2: test all 255 alternative byte values at every base-vector position. f-3: measure pair comparisons, key bytes, re-reading and stack for hostile maps against a documented deterministic threshold, with an independent security-auditor decision and remediation/escalation path. f-4: enforce trusted-runtime identity preflight and pause/owner-route rule. Also resolve prior plan findings on full-u64 key types, pair preservation, and main-versus-reviewed checker comparison. Reviewer verdict is not owner approval.",
+      "kind": "verify",
+      "role": "reviewer",
+      "files_touched": [],
+      "tests": [
+        "Independent review of this plan against task.json, prior reviews, and pinned BIP sources; report each prior finding as resolved or unresolved."
+      ],
+      "depends_on": [
+        "preflight"
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "owner-plan-gate",
+      "description": "After independent plan review, pause for the human plan decision required by the high-risk task before implementation. This proposal records no approval; the owner retains the separate merge decision.",
+      "kind": "verify",
+      "role": "human",
+      "files_touched": [],
+      "depends_on": [
+        "independent-review"
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "spec-backed-parser-and-regressions",
+      "description": "In firmware/wallet-core/src/** and tests/** only, fix confirmed task/spec parser or policy defects and add regression tests, without changing task criteria. Pinned sources: BIP371 https://raw.githubusercontent.com/bitcoin/bips/ada341963ab3916e74c98e6de4ba48babc024a75/bip-0371.mediawiki and BIP341 https://raw.githubusercontent.com/bitcoin/bips/ada341963ab3916e74c98e6de4ba48babc024a75/bip-0341.mediawiki. BIP371 defines input 0x16/output 0x07 derivations as a 32-byte key plus CompactSize leaf-hash count, that many 32-byte hashes, a 4-byte fingerprint, and 4-byte path elements; it defines input 0x15 as control-block key data and script bytes followed by one leaf-version byte; output 0x06 is a stream of depth byte, leaf-version byte, CompactSize script length, and script bytes. BIP341 specifies control-block size 33+32*m for 0<=m<=128. Enforce canonical CompactSize, checked arithmetic, exact consumption, and no constraints beyond these specifications.",
+      "kind": "implement",
+      "role": "implementer",
+      "files_touched": [
+        "firmware/wallet-core/src/psbt.rs",
+        "firmware/wallet-core/src/policy.rs",
+        "firmware/wallet-core/src/script.rs",
+        "firmware/wallet-core/src/lib.rs",
+        "firmware/wallet-core/src/tx.rs",
+        "firmware/wallet-core/tests/psbt_policy.rs",
+        "firmware/wallet-core/tests/psbt_vectors.rs"
+      ],
+      "tests": [
+        "0x16/0x07: key data exactly 32 bytes; valid zero/multiple hashes and paths; reject truncated/noncanonical count, truncated hashes/fingerprint, and path remainder not divisible by four.",
+        "0x15: valid control-block lengths at m=0 and 128; reject shorter, non-32-byte-multiple, and m>128 lengths; reject empty value and test final leaf-version byte.",
+        "0x06: accept one/multiple fully consumed tuples; reject truncation at every tuple field, noncanonical/truncated script-length CompactSize, declared-length mismatch, and trailing bytes.",
+        "Unknown key types use canonical CompactSize over full u64 without applying the length ceiling; preserve pair bytes/order, including a type above 0x02000000, proprietary data, and global xpub.",
+        "All remaining known-key shape rules are checked against pinned BIP174:97-337/BIP371:46-140; add no guessed length rules."
+      ],
+      "depends_on": [
+        "owner-plan-gate"
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "acceptance-and-exhaustive-no-panic-tests",
+      "description": "Keep every test requirement in task.json ac-1..ac-9 unchanged. For ac-8, test every prefix of every vector and, for each byte index 0..363 of the 364-byte base vector, every replacement byte 0..255 except its original value: 92,820 distinct substitutions. Fixture provenance and hash are read-only checks: firmware/wallet-core/tests/data/README.md and tests/data/rpc_psbt.json must remain unchanged and are not files_touched.",
+      "kind": "test",
+      "role": "implementer",
+      "files_touched": [
+        "firmware/wallet-core/tests/psbt_policy.rs",
+        "firmware/wallet-core/tests/psbt_vectors.rs"
+      ],
+      "tests": [
+        "Task acceptance criteria ac-1 through ac-9, including all inside/outside cases and exact named refusals.",
+        "cargo test --manifest-path firmware/Cargo.toml -p wallet-core --locked"
+      ],
+      "depends_on": [
+        "spec-backed-parser-and-regressions"
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "deterministic-hostile-work-assessment",
+      "description": "Instrument and report pair comparisons, actual key bytes compared, parser pair re-reading/bytes revisited, and peak stack. Construct maximum-density unique-key maps and common-prefix hostile keys. A loose protocol-independent upper bound (not claimed to be realizable with all keys unique) follows from the 3-byte minimum encoded pair: one-byte key length, one-byte key type, one-byte value length. With a 65,536-byte PSBT, 5-byte magic and at least one separator, this ceiling is 21,843 pairs and 238,547,403 prior-pair comparisons; measure actual unique-key cases separately. Before accepting results, document a deterministic numeric threshold for every measured work/stack metric and obtain the independent security auditor's review of the threshold and outcome. Do not present host measurements as target timing. If any threshold is exceeded or remains unproven, implement a no-heap in-scope algorithmic remediation preserving task behavior and rerun worst-case tests/instrumentation; if no compliant remediation is justified, halt and escalate before introducing behavior or rejection changes.",
+      "kind": "test",
+      "role": "implementer",
+      "files_touched": [
+        "firmware/wallet-core/src/psbt.rs",
+        "firmware/wallet-core/tests/psbt_policy.rs"
+      ],
+      "tests": [
+        "Repeatable maximum-density unique-key and common-prefix adversarial tests with all requested instrumentation.",
+        "Independent security-auditor review of documented numeric thresholds and final results."
+      ],
+      "depends_on": [
+        "acceptance-and-exhaustive-no-panic-tests"
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "independent-final-review-and-verification",
+      "description": "Reviewer, security auditor, and verifier work independently against the same candidate SHA and actual-family preflight. Rerun the task checks; compare unified-sighash checker result and exit status against main at its recorded base SHA. Confirm sighash.rs and its fixture remain unchanged. Report unavailable evidence/checks as not run; no schema pass or review verdict implies owner approval.",
+      "kind": "verify",
+      "role": "verifier",
+      "files_touched": [],
+      "tests": [
+        "bash scripts/gates/firmware-check.sh",
+        "npm test",
+        "git diff --check",
+        "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+        "Run the same checker on recorded main and compare result and exit status."
+      ],
+      "depends_on": [
+        "deterministic-hostile-work-assessment"
+      ],
+      "risk": "high",
+      "reversible": true
+    }
+  ],
+  "assumptions": [
+    "Task scope, ac-1..ac-9, no-heap/no-unsafe/no-new-dependency constraints, and protected sighash files remain unchanged. Any additional confirmed parser/policy defect is in-scope only when corrected within those paths and task behavior.",
+    "The pinned BIP sources define the serialization constraints above; no hardware identity or target timing is inferred. Live repository protection settings remain unverified because earlier reads were blocked by the DNS monitoring proxy."
+  ],
+  "open_questions": [
+    {
+      "question": "Can trusted runtime metadata establish actual model/family for all five roles and required independent-family relationships?",
+      "blocking": true,
+      "default_if_unanswered": "Pause sensitive review/implementation and ask the owner to provide or authorize a review route; never infer identities."
+    },
+    {
+      "question": "Can the security auditor document and accept deterministic numeric work/stack thresholds for the measured hostile maps?",
+      "blocking": true,
+      "default_if_unanswered": "Treat the bound as unproven; remediate in-scope without heap or halt/escalate before behavior/rejection changes."
+    }
+  ],
+  "rollback_strategy": "Revert only task implementation commits to the reviewed base. Keep task.json and all task criteria unchanged; keep the read-only fixture and provenance README unchanged, and do not modify forbidden paths. Any behavior or scope change requires owner direction and a new reviewed plan.",
+  "verification_strategy": "Proposed, not run: task ac-1..ac-9 checks, focused wallet-core tests, firmware gate, npm test, git diff --check, and unified-sighash checker comparison with recorded main. Bind independent review/audit/verification and trusted runtime identities to the same exact SHA. Host results are not device timing or device-operation evidence.",
+  "estimated_budget": {
+    "usd": 3,
+    "wall_clock_seconds": 14400
+  },
+  "approvals_required": [
+    {
+      "approver": "human",
+      "reason": "The accepted high-risk task requires owner approval before implementation and a separate owner merge decision. This proposed plan grants or records neither."
+    }
+  ]
+}
