@@ -1,0 +1,106 @@
+{
+  "contract": "plan",
+  "schema_version": "1.0.0",
+  "id": "plan_bip84-ownership-1",
+  "created_at": "2026-12-31T04:59:08.000Z",
+  "producer": {
+    "kind": "agent",
+    "role": "planner",
+    "name": "codex/ownership-planner",
+    "model": "GPT-6",
+    "run_id": "/root"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_bip84-ownership"
+  },
+  "task_id": "task_bip84-ownership",
+  "status": "proposed",
+  "summary": "Build an opt-in public BIP84 account matcher on merged #46 at e4392533a5e3510e8781cbde854ce02d843d3fb4, using #47 as a test brief. Require an out-of-band authentic account public payload and master fingerprint. Reject any unverifiable claimed origin. This stage neither creates a trusted account from a seed nor signs or hides payments. Approving the plan selects bip32 0.6.1 and k256 0.14.0 solely for this public-derivation step. BIP39 and private derivation remain separate owner decisions.",
+  "steps": [
+    {
+      "id": "review",
+      "description": "Review task, sources, independent public expectations and risks. Require an independent plan review followed by an authenticated owner plan approval for this exact plan on the PR. Check live base and halt state. Stop on unresolved decision, objection, scope or budget conflict.",
+      "kind": "investigate",
+      "role": "coordinator"
+    },
+    {
+      "id": "vectors",
+      "kind": "test",
+      "role": "implementer",
+      "depends_on": [
+        "review"
+      ],
+      "description": "Prepare complete PSBT cases following the #47 matrix. Base valid fixtures on the published BIP84 zpub, master fingerprint 73c5da0a and known scripts. Exercise claimed output failures even after valid inputs and a valid first change. Invalid point example uses 02 then 32 ff bytes and its own HASH160. Recheck existing origin negative cases.",
+      "files_touched": [
+        "firmware/wallet-core/tests/ownership.rs"
+      ],
+      "tests": [
+        "Test each rule with known outcomes for both normal and adversarial cases, including honest and spoofed foreign fingerprints."
+      ]
+    },
+    {
+      "id": "pin",
+      "kind": "configure",
+      "role": "implementer",
+      "depends_on": [
+        "vectors"
+      ],
+      "description": "Pin bip32 =0.6.1 (secp256k1 feature) and k256 =0.14.0 as needed with default features disabled, no extra features beyond the public backend's requirements. No new seed or mnemonic crate. Keep existing locked dependencies stable, update the SHA-256-only comment for HASH160, examine new build scripts and target features.",
+      "files_touched": [
+        "firmware/wallet-core/Cargo.toml",
+        "firmware/Cargo.lock"
+      ],
+      "tests": [
+        "Check exact transitive versions, new build scripts, RustSec advisories and target tree for std or alloc."
+      ]
+    },
+    {
+      "id": "match",
+      "kind": "implement",
+      "role": "implementer",
+      "depends_on": [
+        "pin"
+      ],
+      "description": "Validate fixed reference metadata separately from the host transaction. Use library SEC1 parsing and public child derivation for exactly two levels per claim. Validate the full compressed key independently of fingerprint checks. Reuse origin's claim and witness checks for each position. Fail closed with indexed errors. Return a non-forgeable inspection result tied to the checked bytes only after all positions succeed. Expose a change candidate index and retain every payment. Do not assert that a public account proves control, that a supplied UTXO is current or that an account came from a local master.",
+      "files_touched": [
+        "firmware/wallet-core/src/lib.rs",
+        "firmware/wallet-core/src/ownership.rs",
+        "firmware/wallet-core/tests/ownership.rs"
+      ],
+      "tests": [
+        "Exercise ac-1 through ac-5, including 16 by 16, max index and a malicious global xpub. No retry or skipping on failed derivation."
+      ],
+      "risk": "high",
+      "reversible": true
+    },
+    {
+      "id": "verify",
+      "kind": "verify",
+      "role": "verifier",
+      "depends_on": [
+        "match"
+      ],
+      "description": "After independent code and security review, rerun all acceptance checks at the same committed SHA. Verify no production keys or signing interface, dependency drift, unintended payment filtering, or secret data in records. Keep records separate and let the owner decide merge."
+    }
+  ],
+  "assumptions": [
+    "The owner requested Astra for security-sensitive coding. Preserve separate producer, reviewer, security auditor and verifier sessions. No model switch for other work.",
+    "Pinned bitcoin/bips ada341963ab3916e74c98e6de4ba48babc024a75, BIPs 32, 84, 141, 173 and 174. Public examples only. BIP32 vector 1 at m/84'/0'/0'/0/0 yields master fingerprint 3442193e, public key 02ce3088b423b443a7dd03ffc917961c43df41b50a5627e1af31a2fd65c57be50a and witness script 00140f0d117a87e7e06468b90afbdb72c3ef66072da6. Independent Python HMAC-SHA512 and OpenSSL-backed secp256k1 derivation, not output of the crate under test.",
+    "Independently derived from the BIP84 example with empty passphrase, /0/99999 has script 001425d4579d858002eefb0101193f23a17dddf914e9 and /1/99999 has script 0014e634316000f9aa2a2202c79ccb8217de40e4e966. The trusted reference must never be accepted from the PSBT. No production provisioning path is added.",
+    "Waiting for human approval is outside the implementation work budget. Do not flash or enable a signer. If #47 lands, incorporate only its reviewed documentation by normal merge before code review and verify again."
+  ],
+  "open_questions": [],
+  "verification_strategy": "Use independent public derivation and decoded addresses as oracles. Run bash scripts/gates/firmware-check.sh, target cargo tree, npm test, CLI contract validation, git diff --check and unified_sighash_check.py. Require a new independent review and verification for any changed code SHA. At most two automatic repair rounds.",
+  "rollback_strategy": "Revert the isolated PR as one change. It introduces no persistent state, provisioning or hardware actions.",
+  "approvals_required": [
+    {
+      "approver": "reviewer",
+      "reason": "Independent plan approval before requesting the owner decision."
+    },
+    {
+      "approver": "human",
+      "reason": "High-risk plan approval selects only public derivation dependencies. Separate merge approval at the final reviewed head."
+    }
+  ]
+}

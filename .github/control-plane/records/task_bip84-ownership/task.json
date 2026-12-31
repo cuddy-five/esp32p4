@@ -1,0 +1,95 @@
+{
+  "contract": "task",
+  "schema_version": "1.0.0",
+  "id": "task_bip84-ownership",
+  "created_at": "2026-12-31T04:59:08.000Z",
+  "producer": {
+    "kind": "agent",
+    "role": "coordinator",
+    "name": "codex/ownership-coordinator",
+    "model": "GPT-6",
+    "run_id": "/root"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer"
+  },
+  "title": "Match all PSBT input and change claims to a separately trusted public BIP84 account",
+  "intent": "Implement the public derivation and transaction-wide matching part of ADR 0004 rows 1, 2, 5 and 7. Use public examples only. Check account correspondence conditional on an authentic externally supplied reference. This is not proof of private-key possession, an on-chain check or permission to spend. Leave every payment visible. Do not source the reference from the PSBT or its sender.",
+  "acceptance_criteria": [
+    {
+      "id": "ac-1",
+      "statement": "Expose a separate mainnet public-account matcher in wallet-core. Require a locally trusted BIP84 account reference and its separately trusted four-byte master fingerprint. Accept only a 78-byte decoded mainnet zpub payload with version 04b24746, depth 3, child 0 hardened and a valid compressed point. Test wrong version, depth, child, point and chain-code substitution. The master fingerprint is not the parent fingerprint. Document that the payload cannot prove its ancestry, network, integrity or trust. No text importer, secret input, signing or global PSBT xpub as authority.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-2",
+      "statement": "Use pinned no_std bip32 0.6.1 with secp256k1 and k256 0.14.0, defaults off. Derive only exact non-hardened /branch/index public children from that account. Check the master fingerprint, compressed point validity, full public key and complete native witness script through origin. Never retry at a different index. Reproduce BIP84 receive 0, receive 1 and change 0 and independently checked boundary vectors. Refuse wrong path, fingerprint, point, key, derivation errors or script mismatch.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-3",
+      "statement": "Accept only policy::Checked. Inspect every input before returning success. Missing or ambiguous claims or a single foreign input fail the entire result. Exercise first and last foreign input, a forged correct fingerprint on a foreign key with a matching script, and a host global xpub that cannot override the trusted reference. Report input or output index and cause without leaking key material. No partial matches or signing.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-4",
+      "statement": "Inspect every output. No derivation means ordinary payment. A verified branch-0 output stays a payment. Only one matching branch-1 output may be reported as the change candidate. Reject ambiguous, malformed, wrong-key or wrong-fingerprint claims and a second change. Verify false change and duplicate change at different positions. Preserve existing policy::Checked::payments including change. Bind any successful report to the exact checked transaction with no public constructor or authorization token.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-5",
+      "statement": "Cover all eleven public cases in PR 47 at 5a26a378ca0adaf3468b57d81eec27c027900119 with full PSBTs and independent expected bytes. Add index 99999 and rejection at 100000, max 16 inputs and 16 outputs, opaque data and late failures. Fixed storage, no heap, no unsafe, no attacker-controlled panic. At most 32 claimed keys and 64 public child derivations, no path search. Explain the bound and exercise it.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-6",
+      "statement": "Pass locked firmware gate, cargo tree target feature audit, Node suite, contract validation, git diff --check and unchanged 166-vector digest checker. Independently verify public fixtures and new dependency versions, checksums and applicable advisories. Require separate code, security and verification reviews on the same code SHA. Do not claim device readiness or secret-handling safety.",
+      "verification": "automated_test"
+    }
+  ],
+  "scope": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4"
+    },
+    "allowed_paths": [
+      "firmware/wallet-core/src/lib.rs",
+      "firmware/wallet-core/src/ownership.rs",
+      "firmware/wallet-core/tests/ownership.rs",
+      "firmware/wallet-core/Cargo.toml",
+      "firmware/Cargo.lock"
+    ],
+    "forbidden_paths": [
+      ".github/**",
+      "docs/**",
+      "scripts/**",
+      "experiments/**",
+      "firmware/wallet-core/src/policy.rs",
+      "firmware/wallet-core/src/origin.rs",
+      "firmware/wallet-core/src/psbt.rs",
+      "firmware/wallet-core/src/sighash.rs",
+      "firmware/Cargo.toml",
+      "firmware/rust-toolchain.toml"
+    ],
+    "network_access": "allowlist"
+  },
+  "risk": {
+    "level": "high",
+    "requires_human_approval": true,
+    "rationale": "A mistaken account match could later conceal a payment or select the wrong inputs. New cryptographic dependencies expand the firmware supply chain. No production secret processing or authorization is in scope.",
+    "tags": [
+      "dependencies",
+      "public_api"
+    ]
+  },
+  "status": "accepted",
+  "priority": "p1",
+  "source": {
+    "kind": "manual",
+    "requested_by": "cuddy-five"
+  },
+  "budget": {
+    "wall_clock_seconds": 14400
+  },
+  "assigned_role": "planner"
+}
