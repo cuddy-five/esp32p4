@@ -27,7 +27,7 @@ no release approved for holding funds.**
 | [Transaction reader and unified digest #36](https://github.com/cuddy-five/esp32p4/pull/36) | The digest matches 166 pinned examples. | A digest still needs a signing policy, user approval and a signature. |
 | [PSBT v0 reader and checks #42](https://github.com/cuddy-five/esp32p4/pull/42) | Checks transaction file structure, amounts, fees, script types and permitted hash declarations. | The computer can lie about keys and spent outputs. |
 | [Origin inspector and isolated trial #46](https://github.com/cuddy-five/esp32p4/pull/46) | Checks a claimed public key and path against a script. The [trial](experiments/signing-crates/README.md) uses public examples. | A malicious host can invent a consistent claim. The trial is a link probe and must never be flashed. |
-| [Ownership test brief #47](docs/runbooks/bip84-ownership-tests.md) and [account matching #48](https://github.com/cuddy-five/esp32p4/issues/50) | Checks all inputs and claimed outputs against a separately trusted BIP84 account. | A trusted local account source, private derivation and signing are still pending. |
+| [Ownership test brief #47](docs/runbooks/bip84-ownership-tests.md) and [account matching #48](https://github.com/cuddy-five/esp32p4/pull/48) | Checks all inputs and claimed outputs against a separately trusted BIP84 account. | A trusted local account source, private derivation and signing are still pending. |
 
 **Current focus** — [Board and camera feasibility](docs/runbooks/camera-feasibility.md).
 The C6 may stay attached for public development. Assume it can transmit.
