@@ -35,6 +35,7 @@
               { "context": "validate-examples" },
               { "context": "lint-workflows" },
               { "context": "firmware" },
+              { "context": "dependency-review" },
               { "context": "task-gate" }
             ]
           }

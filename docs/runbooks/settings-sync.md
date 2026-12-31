@@ -19,8 +19,16 @@ desired (JSON in git)  ──plan──►  ops  ──apply──►  GitHub
 CI's `settings-check` job reports drift in its summary without blocking the PR.
 Changes to desired settings must merge before the approved manual apply, so
 pending drift is expected. API errors and invalid configuration still fail CI.
-The required checks are `test`, `validate-examples`, `lint-workflows`,
-`firmware` and `task-gate`. `tests/unit/rulesets.test.js` fails when one names no pull-request job.
+The declared checks are `test`, `validate-examples`, `lint-workflows`,
+`firmware`, `dependency-review` and `task-gate`. The ruleset tests check that
+each name has a PR job. Dependency review checks new changes for known
+high or critical vulnerabilities. Audit existing lockfiles separately.
+
+Before applying, confirm that dependency review is available in the target
+repository and passes on a PR, including one without dependency changes.
+A missing required check can block merges. After an owner-approved apply,
+verify the live branch rules and rerun `settings check --only rulesets`.
+Merging the settings file alone leaves the live rules unchanged.
 
 Op types: `create`, `update`, `rename` (labels, via `aliases`), `delete`
 (only with `prune: true`), `unmanaged` (live but undeclared, informational),
