@@ -1,0 +1,70 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_bip84-ownership-plan-695f2ce1",
+  "created_at": "2026-12-31T05:00:50.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/ownership_plan_review",
+    "role": "reviewer",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/ownership_plan_review"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-ownership-1"
+  },
+  "task_id": "task_bip84-ownership",
+  "plan_id": "plan_bip84-ownership-1",
+  "subject": {
+    "sha": "695f2ce14e6e745b0a85f1789d61e2d207dd3ecb"
+  },
+  "annotations": {
+    "identity_basis": "GPT family, separate session explicitly selected as gpt-6.3-astra. The coordinator added envelope metadata."
+  },
+  "review_kind": "plan",
+  "summary": "The proposed five-file change is feasible using Checked and origin. High risk fits the new dependencies and possible future reliance on change classification. Both records validated. Recomputed all seven witness scripts from the supplied bytes and checked the 78-byte account header. This review covers planned checks only.",
+  "overseer_note": "The next decision is yours on the two public derivation libraries and public test fixtures. Every payment stays visible. A match depends on a separately trusted account and cannot establish control of funds or permission to spend.",
+  "verdict": "approve_with_comments",
+  "findings": [
+    {
+      "id": "public-only",
+      "severity": "info",
+      "category": "dependency",
+      "message": "The bip32 backend enables k256 ECDSA and its generic extended public key conversion accepts private prefixes. Check the exact public header and compressed point before construction and keep signing and private conversion out of the matcher.",
+      "blocking": false
+    }
+  ],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Separate public account and master fingerprint with explicit trust limits",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Exact two-level public derivation, point, key and script checks",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "All inputs checked with indexed refusal on any failed claim",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Every output checked, one change candidate and all payments retained",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Eleven cases plus boundary and maximum work tests",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Locked gates, dependency checks and independent reviews on one code revision",
+      "satisfied": true
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_bip84-ownership-verification-917199cd",
+  "created_at": "2026-12-31T06:37:16.292Z",
+  "collected_at": "2026-12-31T06:37:16.292Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/ownership_verifier",
+    "role": "verifier",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/ownership_verifier"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_bip84-ownership"
+  },
+  "task_id": "task_bip84-ownership",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4"
+    },
+    "sha": "917199cd10580c747551b84b84025265cce17c3c"
+  },
+  "checks": [
+    {
+      "name": "git diff --check 8b37eff HEAD",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "node src/cli.js policy check",
+      "conclusion": "success",
+      "duration_seconds": 1.2,
+      "required": true
+    },
+    {
+      "name": "npm run validate:examples",
+      "conclusion": "success",
+      "duration_seconds": 5,
+      "required": true
+    },
+    {
+      "name": "node src/cli.js validate .github/control-plane/records/task_bip84-ownership/*.json",
+      "conclusion": "success",
+      "duration_seconds": 1.7,
+      "required": true
+    },
+    {
+      "name": "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+      "conclusion": "success",
+      "duration_seconds": 0.7,
+      "required": true
+    },
+    {
+      "name": "npm test",
+      "conclusion": "success",
+      "duration_seconds": 217.532,
+      "required": true
+    },
+    {
+      "name": "bash scripts/gates/firmware-check.sh",
+      "conclusion": "success",
+      "duration_seconds": 217.076,
+      "required": true
+    },
+    {
+      "name": "cd firmware && cargo tree --locked --target riscv32imafc-unknown-none-elf -e features",
+      "conclusion": "success",
+      "duration_seconds": 0.975,
+      "required": true
+    },
+    {
+      "name": "Python independent public BIP84 and BIP32 vector 1 fixture checks",
+      "conclusion": "success",
+      "duration_seconds": 1.107,
+      "required": true
+    },
+    {
+      "name": "Python lockfile, cached registry, archive, source and RustSec checks",
+      "conclusion": "success",
+      "duration_seconds": 4.017,
+      "required": true
+    },
+    {
+      "name": "node src/cli.js validate on eight task records including both independent reviews",
+      "conclusion": "success",
+      "duration_seconds": 2.346,
+      "required": true
+    }
+  ],
+  "diff": {
+    "base_sha": "8b37eff2ebbe17461a649de101898399864595dd",
+    "files_changed": 5,
+    "additions": 1067,
+    "deletions": 1,
+    "paths": [
+      "firmware/Cargo.lock",
+      "firmware/wallet-core/Cargo.toml",
+      "firmware/wallet-core/src/lib.rs",
+      "firmware/wallet-core/src/ownership.rs",
+      "firmware/wallet-core/tests/ownership.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "codex/ownership_verifier"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "warn",
+      "details": "wall_clock_seconds: unknown (not measured) of 14400",
+      "evaluated_by": "codex/ownership_verifier"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "pass",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Mapping is not proof of completed reviews.",
+      "evaluated_by": "codex/ownership_verifier"
+    }
+  ],
+  "tests": {
+    "total": 487,
+    "passed": 487,
+    "failed": 0,
+    "skipped": 0
+  },
+  "annotations": {
+    "session": "GPT family, separate verifier session. Model selection supplied by coordinator.",
+    "totals": "430 Node tests and 57 Rust tests. Separately, 166 of 166 digest vectors reproduced. Check durations include build time where applicable. Checks ran concurrently.",
+    "fixtures": "Independent Python HMAC-SHA512 and cryptography secp256k1 calculations using published test data only. Matched decoded BIP84 account payload and checksum, two master fingerprints, six derived public keys, three published address programs and seven scripts including invalid point bytes.",
+    "dependencies": "Four pre-existing registry entries unchanged. All 43 additions matched the cached index version and SHA-256, archive and unpacked source. None marked yanked. Eight distinct RustSec advisory IDs across nine package-version matches at 3231c6234257742c4c9db43aa07cf9eaad7f9279. All versions meet patched ranges. Target feature tree showed no std or alloc feature.",
+    "environment": "Detached clean checkout. Git comparison in the initial sandboxed evidence collection failed. The rerun with Git subprocess access passed. Offline Rust toolchain 1.97.0. No device tests."
+  }
+}

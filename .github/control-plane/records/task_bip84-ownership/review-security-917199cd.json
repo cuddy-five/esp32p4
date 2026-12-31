@@ -1,0 +1,72 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_bip84-ownership-security-917199cd",
+  "created_at": "2026-12-31T06:31:15.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/ownership_security",
+    "role": "security_auditor",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/ownership_security"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-ownership-1"
+  },
+  "task_id": "task_bip84-ownership",
+  "plan_id": "plan_bip84-ownership-1",
+  "subject": {
+    "sha": "917199cd10580c747551b84b84025265cce17c3c"
+  },
+  "annotations": {
+    "identity_basis": "GPT family, separate session selected as gpt-6.3-astra. The coordinator recorded the reviewer’s verdict and attached revision and session metadata."
+  },
+  "review_kind": "security",
+  "verdict": "approve_with_comments",
+  "summary": "Static security review of the five firmware files at 917199cd10580c747551b84b84025265cce17c3c against 8b37eff2ebbe17461a649de101898399864595dd found no blocker. All 43 new registry entries matched cached index and archive checksums, and unpacked source matched the archives. Existing registry entries were unchanged. Reviewed the four new build scripts and found no applicable advisory in RustSec 3231c6234257742c4c9db43aa07cf9eaad7f9279. git diff --check passed. Independent execution of the acceptance suite remains with the verifier.",
+  "overseer_note": "The matcher compares every input and claimed output against a separately trusted public account. It leaves all payments visible and refuses false or duplicate change. The caller must authenticate the account and master fingerprint separately. A match gives no permission to spend and proves neither control of funds nor the status of coins on the blockchain. Device behavior and secret handling remain untested.",
+  "findings": [
+    {
+      "id": "derivation-error-coverage",
+      "severity": "info",
+      "category": "testing",
+      "message": "The tests do not force the rare child-derivation error. Source inspection confirms that bip32 0.6.1 returns an error without retrying and the matcher propagates DerivationFailed at the original position.",
+      "blocking": false,
+      "path": "firmware/wallet-core/src/ownership.rs",
+      "line": 168
+    }
+  ],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Exact public zpub header, length and point checks precede XPub::new. The master fingerprint is separate and generic private conversion is avoided.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Pinned libraries derive exactly two non-hardened children. Origin binds the full witness program and path, then the matcher checks fingerprint, point and complete key.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Only Checked is accepted. Every input must match before success, and indexed errors contain no key material. Host global xpubs cannot override the account.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Every output is inspected. False or duplicate change fails. The privately constructed report borrows the original Checked and preserves all payments.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "The eleven cases, path boundaries, opaque fields and late failures are represented. Fixed limits cap matching at 32 keys and 64 public child derivations without search.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Security portion completed for the reviewed SHA, including lockfile integrity, build scripts, advisories and whitespace. Independent gate execution and fixture verification belong to the verifier.",
+      "satisfied": true
+    }
+  ]
+}

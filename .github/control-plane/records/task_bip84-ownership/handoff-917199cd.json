@@ -1,0 +1,36 @@
+{
+  "contract": "handoff",
+  "schema_version": "1.0.0",
+  "id": "handoff_bip84-ownership-917199cd",
+  "created_at": "2026-12-31T06:29:23.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/astra_ownership",
+    "role": "implementer",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/astra_ownership"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-ownership-1"
+  },
+  "task_id": "task_bip84-ownership",
+  "plan_id": "plan_bip84-ownership-1",
+  "from_role": "implementer",
+  "to_role": "reviewer",
+  "state": "in_review",
+  "context_summary": "Implemented the public BIP84 matcher and nine integration tests in the five approved firmware files. The firmware gate passed formatting, Clippy, all 57 host tests and the RISC-V release build. All 166 digest vectors matched. The target tree showed no std, alloc or hardened features. The diff passed whitespace checks. The matcher requires a separately authenticated account and master fingerprint and preserves all payments. The rare child-derivation failure was not forced in a test. The implementation propagates the library error without retrying.",
+  "working_ref": {
+    "branch": "astra/bip84-ownership",
+    "sha": "917199cd10580c747551b84b84025265cce17c3c"
+  },
+  "annotations": {
+    "identity": "The coordinator recorded the GPT family implementation handoff against the corresponding commit. Explicit model selection in a separate implementation session.",
+    "plan_approval": "https://github.com/cuddy-five/esp32p4/pull/48#issuecomment-8246166147",
+    "limits": "Only public fixtures. No seed handling, signing, proof of possession, blockchain status, trusted provisioning, device testing or automatic hiding of payments. Signing remains out of scope."
+  },
+  "next_actions": [
+    "Independently review code, security boundaries, claims and dependencies at the exact code SHA.",
+    "Rerun all criteria from a clean checkout. Wait for the owner decision on the final reviewed PR head."
+  ]
+}
