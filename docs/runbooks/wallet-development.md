@@ -57,9 +57,12 @@ implementation specification. Do not copy its assumptions into a task.
   SHA-256. Do not replace transaction or address hashes with BLAKE2b.
 - **Stateless operation:** do not persist seeds, private keys or signing history.
   Secret handling needs a reviewed lifetime and memory-placement design.
+- **Public prototype:** leave the radio connected and assume it can transmit.
+  Use the [camera feasibility plan](camera-feasibility.md) and
+  `node scripts/camera-budget.js` for buffer estimates. Use public data only.
 - **Radio isolation:** firmware must not depend on the onboard ESP32-C6. The
-  owner selected physical removal of the chip or its antenna feed; the latter
-  leaves the chip running. Neither software omission nor the current records
+  owner will choose the isolation method after the prototype. Removing
+  only the antenna feed leaves the chip running. Neither software omission nor the current records
   proves that the physical unit is isolated.
 - **Hardware limits:** a `no_std` cross-build is not a linked boot image, a
   peripheral test, a secret-placement check, or a radio-isolation measurement.

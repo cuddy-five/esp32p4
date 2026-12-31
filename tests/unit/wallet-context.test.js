@@ -64,6 +64,11 @@ test("source routing separates signing rules from peripheral work", () => {
   assert.doesNotMatch(hardware, /scripts\/unified_sighash_check\.py/);
   assert.doesNotMatch(hardware, /docs\/decisions\/0004/);
   assert.match(hardware, /device measurements/);
+  assert.match(hardware, /Public test data only/);
+  assert.match(hardware, /node scripts\/camera-budget\.js/);
+  assert.match(hardware, /camera-feasibility\.md/);
+  assert.match(buildWalletContext("interface"), /camera-feasibility\.md/);
+  assert.doesNotMatch(signing, /camera-budget|camera-feasibility/);
 
   const integration = buildWalletContext("integration");
   assert.match(integration, /npm test/);

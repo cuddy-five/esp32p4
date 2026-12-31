@@ -7,7 +7,7 @@ before considering real funds. The computer that prepares the transaction
 may be malicious.
 
 [Live roadmap and milestones](https://github.com/cuddy-five/esp32p4/issues/49) ·
-[Current ownership work](https://github.com/cuddy-five/esp32p4/issues/50) ·
+[Current board work](https://github.com/cuddy-five/esp32p4/issues/51) ·
 [Open hardware and fork decisions](https://github.com/cuddy-five/esp32p4/issues/21)
 
 This file records the order, dependencies and evidence for the wallet.
@@ -18,7 +18,7 @@ covers the tools that support the work.
 
 ## Starting point
 
-At [main after #47](https://github.com/cuddy-five/esp32p4/tree/8b37eff2ebbe17461a649de101898399864595dd)
+At [main after #56](https://github.com/cuddy-five/esp32p4/tree/c7ccb218983a9824e6b1168aa27b8c75168fa8d1)
 the project has a tested Rust library and a separate experiment. **There is
 no release approved for holding funds.**
 
@@ -27,12 +27,12 @@ no release approved for holding funds.**
 | [Transaction reader and unified digest #36](https://github.com/cuddy-five/esp32p4/pull/36) | The digest matches 166 pinned examples. | A digest still needs a signing policy, user approval and a signature. |
 | [PSBT v0 reader and checks #42](https://github.com/cuddy-five/esp32p4/pull/42) | Checks transaction file structure, amounts, fees, script types and permitted hash declarations. | The computer can lie about keys and spent outputs. |
 | [Origin inspector and isolated trial #46](https://github.com/cuddy-five/esp32p4/pull/46) | Checks a claimed public key and path against a script. The [trial](experiments/signing-crates/README.md) uses public examples. | A malicious host can invent a consistent claim. The trial is a link probe and must never be flashed. |
-| [Ownership test brief #47](docs/runbooks/bip84-ownership-tests.md) | Defines the cases the next implementation must pass. | A test plan still needs implementation and independent execution. |
+| [Ownership test brief #47](docs/runbooks/bip84-ownership-tests.md) and [account matching #48](https://github.com/cuddy-five/esp32p4/issues/50) | Checks all inputs and claimed outputs against a separately trusted BIP84 account. | A trusted local account source, private derivation and signing are still pending. |
 
-**First active task** — [PR #48](https://github.com/cuddy-five/esp32p4/pull/48)
-has an [owner-approved plan](https://github.com/cuddy-five/esp32p4/pull/48#issuecomment-8246166147)
-for public account matching. Follow the PR for implementation and merge
-status. The plan selects `bip32` and `k256` for public derivation only.
+**Current focus** — [Board and camera feasibility](docs/runbooks/camera-feasibility.md).
+The C6 may stay attached for public development. Assume it can transmit.
+The owner will select the isolation process after the prototype. Verify it
+before handling real secrets or funds.
 
 ## What the first signer may do
 
