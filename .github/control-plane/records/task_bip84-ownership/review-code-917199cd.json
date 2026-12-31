@@ -1,0 +1,63 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_bip84-ownership-code-917199cd",
+  "created_at": "2026-12-31T06:30:52.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/ownership_code",
+    "role": "reviewer",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/ownership_code"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-ownership-1"
+  },
+  "task_id": "task_bip84-ownership",
+  "plan_id": "plan_bip84-ownership-1",
+  "subject": {
+    "sha": "917199cd10580c747551b84b84025265cce17c3c"
+  },
+  "annotations": {
+    "identity_basis": "GPT family, separate session selected as gpt-6.3-astra. The coordinator recorded the reviewer’s verdict and attached revision and session metadata."
+  },
+  "review_kind": "code",
+  "verdict": "approve",
+  "summary": "Reviewed the five firmware files at 917199cd10580c747551b84b84025265cce17c3c against 8b37eff2ebbe17461a649de101898399864595dd. No blocking code findings. I checked the policy and origin boundaries, the pinned library's error propagation, seven fixture script hashes, all 43 added package checksums against cached archives and git diff --check. The rare derivation failure was reviewed in source only.",
+  "overseer_note": "The matcher requires a separately trusted public account. One failed claim rejects the whole transaction, and every payment stays visible. This review grants no signing or merge authority. Separate security review and independent verification remain required at the same code revision.",
+  "findings": [],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Exact mainnet account payload checks and separate trusted master fingerprint",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Pinned public derivation checks the exact path, point, full key and script without retry",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "All checked inputs must match, with indexed refusals and no host account override",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Every output inspected, one change candidate, original checked message and all payments preserved",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Eleven public cases, boundary indices, maximum claims, opaque data and late failures covered within fixed bounds",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Code review of the recorded gate, target features, Node suite, digest checker, scope and dependency checksums",
+      "satisfied": true,
+      "notes": "Only the code-review portion is complete. Independent verification, contract validation and security assessment including advisories must be confirmed separately before merge."
+    }
+  ]
+}

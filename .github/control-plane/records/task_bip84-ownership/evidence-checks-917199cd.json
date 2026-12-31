@@ -1,0 +1,90 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_ce4bfdd83ecd484f9df2d96cecc0bd14",
+  "created_at": "2026-12-31T06:30:12.212Z",
+  "collected_at": "2026-12-31T06:30:12.212Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/ownership-coordinator",
+    "role": "coordinator",
+    "model": "GPT-6"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_bip84-ownership"
+  },
+  "task_id": "task_bip84-ownership",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4"
+    },
+    "sha": "917199cd10580c747551b84b84025265cce17c3c"
+  },
+  "checks": [
+    {
+      "name": "git diff --check 8b37eff2ebbe17461a649de101898399864595dd 917199cd10580c747551b84b84025265cce17c3c",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "bash scripts/gates/firmware-check.sh",
+      "conclusion": "success",
+      "duration_seconds": 33.1,
+      "required": true
+    },
+    {
+      "name": "npm test",
+      "conclusion": "success",
+      "duration_seconds": 64.7,
+      "required": true
+    },
+    {
+      "name": "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "cd firmware && cargo tree --locked --offline --target riscv32imafc-unknown-none-elf -e features",
+      "conclusion": "success",
+      "duration_seconds": 0.1,
+      "required": true
+    }
+  ],
+  "diff": {
+    "base_sha": "8b37eff2ebbe17461a649de101898399864595dd",
+    "files_changed": 5,
+    "additions": 1067,
+    "deletions": 1,
+    "paths": [
+      "firmware/Cargo.lock",
+      "firmware/wallet-core/Cargo.toml",
+      "firmware/wallet-core/src/lib.rs",
+      "firmware/wallet-core/src/ownership.rs",
+      "firmware/wallet-core/tests/ownership.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "codex/ownership-coordinator"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "warn",
+      "details": "wall_clock_seconds: unknown (not measured) of 14400",
+      "evaluated_by": "codex/ownership-coordinator"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "pass",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Mapping is not proof of completed reviews.",
+      "evaluated_by": "codex/ownership-coordinator"
+    }
+  ]
+}
