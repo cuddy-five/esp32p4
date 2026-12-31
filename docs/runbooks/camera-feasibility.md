@@ -86,6 +86,10 @@ No QR decoder runs here.
    requires separate owner authorization.
 2. Assign each slot one owner at a time. Restrict DMA to the capture pool.
    Check alignment, cache synchronization and exact completion length.
+   The pinned receiver assigns the configured frame size to `received_size`
+   before the callback. That field alone cannot detect a truncated frame.
+   Require independent frame-end, transferred-length and error evidence.
+   If the driver cannot establish completeness, reject the frame.
    Never recycle a frame still being read. Drop surplus captures safely or
    stop the receiver if no slot is available. Reject incomplete frames.
 3. Use known public codes at different sizes, angles, distances and lighting.
