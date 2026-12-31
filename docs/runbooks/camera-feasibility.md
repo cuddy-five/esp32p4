@@ -124,11 +124,14 @@ permission to power, flash or modify the board.
   memory use and linked components. No C6, networking, logging or persistent
   writes.
 
-**Look at the unit, power off** (owner):
+**Look at the unit, unpowered** (owner; disconnect USB and any battery):
 
-- [ ] Photograph the board and record the printed PCB revision. Compare it with
-  the pinned schematic, which shows no revision label.
-- [ ] Record the camera module's markings. Look for its own oscillator.
+- [ ] Photograph the board and record the printed PCB revision. The pinned
+  schematic shows no revision label, so a marking cannot confirm a match; stop
+  if connector J13 or other visible parts differ from it.
+- [ ] Record the camera module's markings and its oscillator frequency. The
+  pinned driver modes assume 24 MHz; resolve any other or unknown frequency
+  before the first frame.
 - [ ] Check the ribbon cable's orientation and pin 1 at J13.
 
 **Sensor identification** (separate authorization; no image capture):
@@ -136,10 +139,15 @@ permission to power, flash or modify the board.
 - [ ] Reviewed build keeps GPIO54, GPIO6 and the C6 SDIO link unconfigured. The
   C6 therefore runs: treat it as transmitting.
 - [ ] I2C on GPIO8 (SCL) and GPIO7 (SDA). Other devices share this bus, so
-  address only `0x36` and do not scan.
-- [ ] Read registers `0x300A` and `0x300B`; expect `0x56`, `0x47` (from the
-  [pinned driver](https://github.com/espressif/esp-video-components/blob/48c1892af113407f118b588a1d2999ab0474bad8/esp_cam_sensor/sensors/ov5647/ov5647.c)).
+  including the AXP2101 power chip: address only `0x36`, do not scan, and use
+  a reviewed bus speed.
+- [ ] Only read registers `0x300A` and `0x300B` (send the register address;
+  write no register values); expect `0x56`, `0x47`. Sources: the pinned driver's
+  [register names](https://github.com/espressif/esp-video-components/blob/48c1892af113407f118b588a1d2999ab0474bad8/esp_cam_sensor/sensors/ov5647/private_include/ov5647_regs.h)
+  and [chip ID](https://github.com/espressif/esp-video-components/blob/48c1892af113407f118b588a1d2999ab0474bad8/esp_cam_sensor/sensors/ov5647/include/ov5647.h).
   Stop on any other answer or none.
+- [ ] Agree beforehand how the result is reported (for example one fixed
+  pass/fail line), since the first build has no logging.
 
 **One public frame** (separate authorization; after the ID matches):
 
@@ -152,10 +160,10 @@ permission to power, flash or modify the board.
 
 ## Evidence for an authorized board trial
 
-1. Match the PCB to the schematic and confirm sensor power, clock, control
-   bus and reset. Check for the expected OV5647 ID before selecting its
-   mode. Stop if the wiring, ID or silicon support differs. Hardware work
-   requires separate owner authorization.
+1. Match the PCB to the schematic and confirm sensor power, clock and control
+   bus, and that no reset line exists. Check for the expected OV5647 ID before
+   selecting its mode. Stop if the wiring, ID or silicon support differs.
+   Hardware work requires separate owner authorization.
 2. Assign each slot one owner at a time. Restrict DMA to the capture pool.
    Check alignment, cache synchronization and exact completion length.
    The pinned receiver assigns the configured frame size to `received_size`
