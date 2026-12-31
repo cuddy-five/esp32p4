@@ -1,17 +1,21 @@
 # ESP32-P4 wallet engineering control plane
 
-This repository helps agents build a stateless, air-gapped Bitcoin Blake2b
+This repository helps agents build a stateless, air-gapped Bitcoin BLAKE2b
 hardware wallet for the Waveshare ESP32-P4 Touch LCD 3.5. The owner oversees
-the work and retains commit and merge decisions. Start with the
-[project requirements and current state](PROJECT.md) and the
-[wallet development guide](docs/runbooks/wallet-development.md).
+the work and retains commit and merge decisions.
+
+**Start with the [wallet roadmap](ROADMAP.md)** for the security goals and
+the evidence each milestone needs. See the [live GitHub tracker](https://github.com/cuddy-five/esp32p4/issues/49)
+for progress, open decisions and the next task. Read the
+[project requirements](PROJECT.md) and [wallet development guide](docs/runbooks/wallet-development.md)
+before starting work.
 
 For a focused task, run `node scripts/wallet-context.js signing`. `node` runs
 the script and `signing` selects its source/check list; it runs no checks and
 grants no approval. Use `hardware` for board work or `--help` for all five topics.
 The [task worksheet](docs/templates/wallet-task.md) gives agents a small,
-concrete assignment. `PROJECT.md` holds the dated snapshot: what is merged,
-what is still in a pull request, and the decisions that remain.
+concrete assignment. Check the current branch and linked pull requests
+before relying on the dated snapshot in `PROJECT.md`.
 
 The reusable foundation is a template for an **adversarial agentic team loop** on any GitHub
 repository, with a human as overseer rather than programmer.
