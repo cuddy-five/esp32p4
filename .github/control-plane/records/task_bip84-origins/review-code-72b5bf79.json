@@ -1,0 +1,66 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_bip84-origins-code-72b5bf79",
+  "created_at": "2026-12-30T19:48:26.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origin-code",
+    "role": "reviewer",
+    "model": "GPT-6",
+    "run_id": "/root/origin_code"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-origins-1"
+  },
+  "task_id": "task_bip84-origins",
+  "plan_id": "plan_bip84-origins-1",
+  "subject": {
+    "sha": "72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4"
+  },
+  "review_kind": "code",
+  "verdict": "approve",
+  "summary": "Reviewed all eight implementation files at 72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4 against 9ba3e8558ff70d424962210807bab348e23b02e6, ADR 0004 and pinned BIPs 32, 84, 141 and 174. Independently decoded both address payloads and matched them to the fixture scripts and Python HASH160 results. Checked registry pins and ran git diff --check successfully. No blocking issues found. Checklist reflects code review. Independent execution and security evidence remain separate.",
+  "findings": [],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Checked map selection, required input and optional output claims, ambiguity and index errors.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Confirmed exact fingerprint and path length, little-endian hardening, branches and index limits.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Confirmed compressed encoding and complete native witness script comparison without ownership or authorization effects.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Reviewed seven complete PSBT tests covering public vectors, malformed claims, independent map outcomes and payment visibility.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Reviewed isolated five-file trial, 52 registry pins, public examples, deterministic low-S and rejection checks, and bare-metal probe design.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Confirmed bounded inspection with fixed storage, checked access and unchanged firmware dependencies, parser, policy, signature hashes and gates.",
+      "satisfied": true
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "overseer_note": "A computer can invent a key and a matching payment. The new inspection reports what the computer claims and leaves every payment visible. The separate experiment signs only a fixed public example. I did not run builds or test suites. The verifier should confirm those results and the linked probe before the owner decides whether to merge.",
+  "annotations": {
+    "identity_basis": "GPT family. Selected gpt-6.3-astra in a separate session. The coordinator attached record metadata to the independent review. No provider attestation."
+  }
+}

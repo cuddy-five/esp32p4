@@ -1,0 +1,63 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_bip84-origins-plan-1",
+  "created_at": "2026-12-30T19:42:24.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origins-plan-review",
+    "role": "reviewer",
+    "model": "GPT-6",
+    "run_id": "/root/origins_plan_review"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-origins-1"
+  },
+  "task_id": "task_bip84-origins",
+  "plan_id": "plan_bip84-origins-1",
+  "subject": {
+    "sha": "1dd88d5f71341867ce7578d3fec45cee14778af3"
+  },
+  "review_kind": "plan",
+  "verdict": "approve",
+  "summary": "Reviewed the task and plan against base 9ba3e85, ADR 0004, the firmware domain and approval policy. Checked::psbt and map iterators support the proposed bounded inspection without parser changes. Medium risk fits the public metadata API and isolated trial. Keep task records in separate commits after the reviewed code. This review evaluates planned coverage only.",
+  "findings": [],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Indexed map inspection, cardinality and wrong-map cases",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Exact mainnet path, hardening, fingerprint and index boundaries",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Compressed encoding and full P2WPKH match with explicit trust limits",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Independent public vectors, adversarial PSBTs and payment visibility",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Isolated locked trial, host tests and linked no_std target checks",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Firmware constraints, gates and independent reviews at the code commit",
+      "satisfied": true
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "overseer_note": "The implementer can proceed. A computer can invent a matching key and path, so every payment must remain visible. This step cannot prove ownership or authorize spending. Independent code, security and verification reviews must follow before you decide whether to merge the final PR head."
+}

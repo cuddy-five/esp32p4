@@ -1,0 +1,112 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_6bda5798ba254d709a79dccfc43e27e2",
+  "created_at": "2026-12-30T19:53:29.063Z",
+  "collected_at": "2026-12-30T19:53:29.063Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origin-verification",
+    "role": "verifier",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/origin_verification"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "task_bip84-origins"
+  },
+  "task_id": "task_bip84-origins",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4"
+    },
+    "sha": "72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4"
+  },
+  "checks": [
+    {
+      "name": "git diff --check 9ba3e85 HEAD",
+      "conclusion": "success",
+      "duration_seconds": 0.1,
+      "required": true
+    },
+    {
+      "name": "npm test (430 passed)",
+      "conclusion": "success"
+    },
+    {
+      "name": "bash scripts/gates/firmware-check.sh (48 passed including 7 origin tests, formatting, Clippy, release RISC-V build)",
+      "conclusion": "success"
+    },
+    {
+      "name": "BIP84 first receive and change via independent Bech32 checksum, v0 decoding and hashlib HASH160 against both fixture sets",
+      "conclusion": "success"
+    },
+    {
+      "name": "Trial cargo fetch --locked, cargo fmt --all --check and cargo clippy --offline --locked --all-targets -- -D warnings",
+      "conclusion": "success"
+    },
+    {
+      "name": "Trial cargo test --offline --locked (3 passed)",
+      "conclusion": "success"
+    },
+    {
+      "name": "Trial cargo tree --offline --locked --target riscv32imafc-unknown-none-elf -e features (no alloc or std features)",
+      "conclusion": "success"
+    },
+    {
+      "name": "Trial cargo rustc --offline --locked --release --target riscv32imafc-unknown-none-elf -- -C link-arg=--entry=0",
+      "conclusion": "success"
+    },
+    {
+      "name": "ELF size text/data/bss bytes 309890/0/0, nm retained PROBE and main, no allocator or undefined symbols",
+      "conclusion": "success"
+    }
+  ],
+  "diff": {
+    "base_sha": "9ba3e8558ff70d424962210807bab348e23b02e6",
+    "files_changed": 8,
+    "additions": 1169,
+    "deletions": 1,
+    "paths": [
+      "experiments/signing-crates/.gitignore",
+      "experiments/signing-crates/Cargo.lock",
+      "experiments/signing-crates/Cargo.toml",
+      "experiments/signing-crates/README.md",
+      "experiments/signing-crates/src/main.rs",
+      "firmware/wallet-core/src/lib.rs",
+      "firmware/wallet-core/src/origin.rs",
+      "firmware/wallet-core/tests/origin.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "codex/origin-verification"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "pass",
+      "details": "691 seconds from task creation through verification of 14400 allowed",
+      "evaluated_by": "codex/origin-verification"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "warn",
+      "severity": "medium",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Uncovered paths: experiments/signing-crates/.gitignore, experiments/signing-crates/Cargo.lock, experiments/signing-crates/Cargo.toml, experiments/signing-crates/README.md, experiments/signing-crates/src/main.rs. Mapping is not proof of completed reviews.",
+      "evaluated_by": "codex/origin-verification"
+    }
+  ],
+  "budget_used": {
+    "wall_clock_seconds": 691
+  },
+  "tests": {
+    "total": 481,
+    "passed": 481,
+    "failed": 0,
+    "skipped": 0
+  }
+}

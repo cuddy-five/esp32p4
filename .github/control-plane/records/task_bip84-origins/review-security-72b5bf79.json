@@ -1,0 +1,66 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_bip84-origins-security-72b5bf79",
+  "created_at": "2026-12-30T19:49:00.000Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/origin-security",
+    "role": "security_auditor",
+    "model": "GPT-6",
+    "run_id": "/root/origin_security"
+  },
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "plan_bip84-origins-1"
+  },
+  "task_id": "task_bip84-origins",
+  "plan_id": "plan_bip84-origins-1",
+  "subject": {
+    "sha": "72b5bf79843e2cc0715cf1b29b826a2bcffd1fe4"
+  },
+  "review_kind": "security",
+  "verdict": "approve",
+  "summary": "Reviewed all eight implementation files at 72b5bf79 against 9ba3e855. Independently matched both published BIP84 keys and witness programs, verified all 52 cached crate archives against the trial lockfile, and found no applicable crate advisories in RustSec snapshot 55fbfd28. The committed diff passed whitespace checks. Fresh builds and test execution remain with the verifier.",
+  "findings": [],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Only the requested checked map is inspected. Missing, ambiguous and out-of-range cases are explicit.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Exact byte length, little-endian path, hardening, branch and index limits are enforced. Fingerprints remain untrusted.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "The complete native P2WPKH script matches the compressed encoding. No curve validity, ownership or signing authority is inferred.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Complete PSBT fixtures cover hostile metadata, forged fingerprints, index boundaries, script mismatches and payment visibility.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Isolated locked trial uses only public fixtures and checks deterministic low-S signatures, changed digests and wrong keys. Existing probe symbols showed no allocator or unresolved references.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Inspection uses fixed storage and bounded scans within 65,536 bytes and 16 inputs or outputs. No new firmware dependencies, unsafe code, panic paths, policy, parser, digest or gate changes.",
+      "satisfied": true
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "overseer_note": "A computer can invent a matching key, path, fingerprint and payment address. Every payment stays visible, even when the computer claims it is change. The separate trial signs only a fixed example using public test data. This review grants no approval to use real funds, choose production libraries or merge.",
+  "annotations": {
+    "identity_basis": "GPT family. Selected gpt-6.3-astra in a separate session. The coordinator attached record metadata to the independent review. No provider attestation."
+  }
+}
