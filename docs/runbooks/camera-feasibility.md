@@ -109,6 +109,47 @@ Reduced contrast and blur still caused misses for very small modules.
 These were synthetic monochrome samples. Actual camera reliability and
 speed remain unmeasured.
 
+## Checklist before the first capture
+
+Wiring facts and their status are in the
+[board record](../../.github/skills/device-references/references/board-waveshare-esp32-p4-wifi6-touch-lcd-3.5.md#facts).
+An unchecked box is not yet established. A checked-off list grants no
+permission to power, flash or modify the board.
+
+**First, on the development computer** (next task on
+[#51](https://github.com/cuddy-five/esp32p4/issues/51); no board needed):
+
+- [ ] Plan approved, then a `no_std` application links for
+  `riscv32imafc-unknown-none-elf`. Record entry point, sections, internal
+  memory use and linked components. No C6, networking, logging or persistent
+  writes.
+
+**Look at the unit, power off** (owner):
+
+- [ ] Photograph the board and record the printed PCB revision. Compare it with
+  the pinned schematic, which shows no revision label.
+- [ ] Record the camera module's markings. Look for its own oscillator.
+- [ ] Check the ribbon cable's orientation and pin 1 at J13.
+
+**Sensor identification** (separate authorization; no image capture):
+
+- [ ] Reviewed build keeps GPIO54, GPIO6 and the C6 SDIO link unconfigured. The
+  C6 therefore runs: treat it as transmitting.
+- [ ] I2C on GPIO8 (SCL) and GPIO7 (SDA). Other devices share this bus, so
+  address only `0x36` and do not scan.
+- [ ] Read registers `0x300A` and `0x300B`; expect `0x56`, `0x47` (from the
+  [pinned driver](https://github.com/espressif/esp-video-components/blob/48c1892af113407f118b588a1d2999ab0474bad8/esp_cam_sensor/sensors/ov5647/ov5647.c)).
+  Stop on any other answer or none.
+
+**One public frame** (separate authorization; after the ID matches):
+
+- [ ] Establish the `ESP_LDO_VO3` voltage and enable order for the D-PHY from a
+  primary source.
+- [ ] Choose and review the CSI and DMA code and PSRAM setup at a pinned commit.
+- [ ] Confine DMA to the capture buffer and define how the receiver stops.
+- [ ] Point the camera only at a public test pattern. Record the build, sensor
+  mode, row pitch, frame-end and length evidence, and errors.
+
 ## Evidence for an authorized board trial
 
 1. Match the PCB to the schematic and confirm sensor power, clock, control
