@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0.0",
+  "created_at": "2026-12-31T06:37:16.292Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/ownership_verifier",
+    "role": "verifier",
+    "model": "gpt-6.3-astra",
+    "run_id": "/root/ownership_verifier"
+  },
+  "task_id": "task_bip84-ownership",
+  "contract": "review",
+  "id": "review_bip84-ownership-verification-917199cd",
+  "trace": {
+    "correlation_id": "trace_adr-0004-first-signer",
+    "parent_id": "evidence_bip84-ownership-verification-917199cd"
+  },
+  "subject": {
+    "sha": "917199cd10580c747551b84b84025265cce17c3c"
+  },
+  "plan_id": "plan_bip84-ownership-1",
+  "evidence_id": "evidence_bip84-ownership-verification-917199cd",
+  "review_kind": "verification",
+  "verdict": "approve_with_comments",
+  "annotations": {
+    "session": "GPT family, separate verifier session. Model selection supplied by coordinator."
+  },
+  "summary": "Independent checks on 917199cd10580c747551b84b84025265cce17c3c against 8b37eff2ebbe17461a649de101898399864595dd passed. Verified all eleven cases from PR 47 at 5a26a378, the extra boundary cases and the public fixture bytes. 430 Node and 57 Rust tests passed. All 166 digest vectors matched. No blocking finding.",
+  "overseer_note": "The matcher rejects a single false claim and keeps all payments visible. A caller must already trust the public account and master fingerprint. These checks cannot prove control of funds, coin status, device readiness or safe secret handling. The owner decides whether to merge.",
+  "findings": [
+    {
+      "id": "rare-child-error",
+      "severity": "info",
+      "category": "testing",
+      "message": "The tests do not force a rare child derivation failure. I traced the pinned library and matcher code and confirmed propagation to DerivationFailed without an index retry.",
+      "blocking": false,
+      "path": "firmware/wallet-core/src/ownership.rs",
+      "line": 168
+    }
+  ],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Checked exact public payload length, version, depth, account number and point, chain-code substitution and separate root fingerprint.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Confirmed pinned public derivation without search, complete origin and witness checks, point and key equality. Independently reproduced both branch limits and published examples.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Confirmed Checked-only input, indexed rejection of absent, ambiguous and foreign inputs at early and late positions, spoofed fingerprints and no authority for global xpubs.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Verified output inspection, original Checked reference and full payment list, single candidate and false or duplicate change refusals at different positions.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Compared full PSBT tests to all eleven public cases. Verified 99999 and 100000, opaque fields and late failures at 16 by 16. Fixed loops cap matching at 32 claims and 64 child derivations.",
+      "satisfied": true
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Locked gate, RISC-V feature audit, Node suite, policy, contracts, whitespace, digest, fixtures, package integrity and advisory checks passed. Independent code and security approvals cover this code SHA.",
+      "satisfied": true
+    }
+  ]
+}
