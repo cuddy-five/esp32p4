@@ -125,9 +125,10 @@ These hold for every role, in every repository, in every session.
 | `verifier` | Skeptical. Re-runs and re-derives instead of trusting evidence. | `evidence`, `review` (kind `verification`) | Reuse the implementer's test run as its own |
 | `human` | Overseer. Last line of defence. | approvals, escalation resolutions, halt | Be bypassed |
 
-Use Copilot Auto with Intelligence for every role. Use separate producers and
-fresh sessions for review, security audit and verification, even if Auto
-selects the same model. Record the observed model and family or mark them
+The owner chooses when to switch between Astra and Copilot. Use Auto with
+Intelligence within Copilot. Never switch providers automatically. Use
+separate producers and fresh sessions for review, security audit and
+verification, even when the same model is selected. Record the observed model and family or mark them
 unknown. See [ADR 0003](docs/decisions/0003-agent-operating-limits.md).
 
 ## Working in this repository

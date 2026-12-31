@@ -21,7 +21,7 @@ After plan approval, the team may implement, test, review, and repair within sco
 
 Start with one implementation task at a time; independent reviews may run in parallel. Allow two automatic repair rounds per task. Allow one independent adjudication attempt for conflicting reviews, then escalate unresolved disagreement to the overseer. A majority vote cannot automatically dismiss a security finding.
 
-Use Copilot first. Additional subscription providers and automatic fallback are desired but are not prerequisites for initial operation. Existing Copilot paid usage may be consumed; no additional paid agent usage is authorized after it is exhausted.
+Follow the owner's provider choice below. Existing Copilot paid usage may be consumed; no additional paid agent usage is authorized after it is exhausted.
 
 ## Specialist tools and review independence
 
@@ -31,9 +31,16 @@ Prepare specialist routines for the intended stateless, air-gapped Bitcoin Blake
 
 Review typical defects in this actual environment using appropriate specialists and trusted test vectors. The small hostile-input scope for the engineering control plane does not remove firmware parser, signing, or secret-handling checks. Use Coldcard, SeedSigner, Krux, and relevant privkeyio forks as design references where applicable; verify exact upstream/fork identity, revision, license, and protocol compatibility before adapting ideas or code.
 
-### One Copilot setting and independent reviews (owner decision, 2026-12-23)
+### Owner-directed model choice and independent reviews
 
-Use Copilot Auto with Intelligence for every role. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
+The owner chooses when to switch providers. The [wallet roadmap](../../ROADMAP.md#how-to-keep-the-roadmap-current)
+records the current split. Use Astra for important implementation work
+and Copilot for bounded assignments when the owner selects it. If the
+requested model is unavailable, report the gap. Do not fall back to another
+provider automatically. A request for a model does not establish which
+model actually ran.
+
+The 2026-12-23 Auto with Intelligence choice applies within Copilot. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
 offers automatic model selection. The underlying model may change. This decision
 supersedes the different-family requirement for all reviews, including signing,
 key handling, control-plane changes and the existing PSBT reader task in #42.

@@ -70,7 +70,8 @@ prove which model ran or enforce session isolation.
 
 ### Models
 
-Use **Auto with Intelligence** for every role. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
+The owner chooses between Astra and Copilot. Never switch providers
+automatically. When assigned to Copilot, use **Auto with Intelligence**. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
 uses automatic selection. The [repository settings](../../.github/copilot/settings.json)
 select `model: auto` and `autoTier: intelligence` for new Copilot CLI sessions.
 The role's reasoning effort is a separate request. The underlying model can
