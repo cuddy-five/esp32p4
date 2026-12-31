@@ -20,7 +20,7 @@ const SOURCES = Object.freeze({
   scope: ["docs/decisions/0004-first-signing-scope.md", "accepted first signing scope (owner, 2026-11-15): what the first signer accepts, and the refusal table that is its test list"],
   chip: [`${REFERENCES}chip-esp32-p4.md`, "silicon revision, errata, Rust HAL driver support, entropy and memory access"],
   camera: ["docs/runbooks/camera-feasibility.md", "attached C6 restrictions, camera buffers and public capture checks"],
-  budget: ["scripts/camera-budget.js", "offline RAW8, preview and display memory comparison"],
+  budget: ["scripts/camera-budget.js", "offline full-frame RAW8, luminance and display memory comparison"],
   board: [`${REFERENCES}board-waveshare-esp32-p4-wifi6-touch-lcd-3.5.md`, "board wiring, radio isolation and unknown hardware facts"],
   oracle: [".github/skills/device-references/scripts/unified_sighash_check.py", "independent hash checker; read its assumptions before use"],
   evidence: ["docs/runbooks/evidence-reporting.md", "record actual checks against the reviewed revision"],
@@ -44,7 +44,7 @@ const ROUTES = Object.freeze({
   },
   interface: {
     sources: ["board", "camera", "standards", "fork", "scope"],
-    focus: "Bound hostile input and bind displayed destination, amount, fee and signing mode to the exact transaction the user confirms. Test cancel, timeout and changed input.",
+    focus: "Keep full detail across the frame and measure first-read time without repositioning. Bound hostile input and bind displayed destination, amount, fee and signing mode to the exact transaction the user confirms. Test cancel, timeout and changed input.",
     stop: "Stop if the transport/QR format, parser limits or confirmation policy is undecided, or camera driver support is unproven. Never replace missing interoperability or device tests with a simulated success claim.",
   },
   integration: {

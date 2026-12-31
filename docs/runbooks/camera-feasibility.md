@@ -1,11 +1,13 @@
 # Camera feasibility with the radio attached
 
 **Recommendation for [milestone 2](https://github.com/cuddy-five/esp32p4/issues/51).**
-Start with a single public QR image. Budget two RAW8 buffers in external
-PSRAM so the receiver has a spare. Give the decoder a smaller grayscale
-image and draw the UI in strips. Measure one complete capture and stop
-before trying a stream. This is a design and a host experiment. No camera
-driver, hardware result or authorization to flash is included.
+**Scan the whole 800 × 640 RAW8 frame at its original sampling.** Let
+people hold a visible code anywhere in the field of view. Keep the quiet
+zone around it. Avoid JPEG, downsampling and a mandatory center crop in the
+decode path. Draw the UI in strips. A smaller display preview may guide
+framing but must never be the decoder input. The first board trial should
+prove one complete capture before attempting a stream. This host design
+includes no firmware, driver or authorization to flash.
 
 ## Development boundary
 
@@ -43,7 +45,8 @@ before code, stacks and other users. At one byte per pixel, excluding padding:
 | Two internal frames | 1,024,000 | Exceeds the entire L2 region by 237,568 bytes. |
 | One external frame | 512,000 | Consider only after demonstrating safe stop without an immediate replacement buffer. |
 | External frame plus spare | 1,024,000 | First choice if the board passes DMA and cache tests. Count driver-owned memory in this total. |
-| Grayscale working image, 400 × 320 | 128,000 | Try in internal memory after measuring actual space. |
+| Borrowed RAW8 rows | 0 additional pixel bytes | Expose every active sample. Never read the padding as image data. |
+| Optional 800 × 640 luminance plane | 512,000 | Reserve in PSRAM only if the decoder requires contiguous grayscale input. |
 | One 320 × 16 RGB565 display strip | 10,240 | Avoid a 307,200-byte full-screen framebuffer. |
 
 The [reference CSI receiver](https://github.com/espressif/esp-idf/blob/0e6b480f858c69862ffb6001d96e9eef74599a6e/components/esp_driver_cam/csi/src/esp_cam_ctlr_csi.c#L191-L203)
@@ -57,11 +60,33 @@ The C code informs a future Rust implementation. The upstream
 [Rust CSI draft](https://github.com/esp-rs/esp-hal/pull/6739) reports tests
 with a different sensor and board.
 
-The preview, one display strip and a full 65,536-byte PSBT would use
-203,776 internal bytes if live together. Measure the additional decoder
-workspace, stack high-water marks, metadata, alignment, descriptors and
-other allocations. Budget by actual pitch × height for each DMA slot.
-A size estimate cannot prove fit, throughput or safe memory access.
+Two packed captures plus one packed luminance plane total 1,536,000
+external bytes. A display strip plus a 65,536-byte PSBT total 75,776
+bytes if held concurrently. These are partial budgets. Measure real pitch,
+alignment, DMA descriptors, decoder scratch, stacks and code. At the
+experiment's 1,024-byte maximum pitch the two captures alone use 1,310,720
+bytes. Never give DMA access to the wallet's memory.
+
+## How to keep scans quick
+
+- Keep the newest complete frame available. Discard stale work when safe.
+  Do not queue frames behind a slow decode or overwrite one still in use.
+  Preserve accepted fragments of an animated transfer even if a capture
+  is dropped. Bound work, retry time and memory. Keep cancel responsive.
+- Try reading rows directly from a stable capture. Bayer samples are color
+  measurements. Validate same-resolution luminance conversion, including
+  orientation and phase, on real sensor data. Compare a rolling line
+  buffer with a reusable full luminance plane if random access is needed.
+  Optimize copying and display traffic before trading away spatial detail.
+- Look across the entire image. If the code is too dense, prefer fewer
+  bytes per QR symbol and a larger on-screen code. Start trials at four
+  captured pixels per QR module (one small square). Measure the useful
+  range on the actual display and lens. Avoid requiring exact alignment.
+- Acknowledge a valid read promptly. After repeated misses, offer a
+  specific hint such as enlarging the code or reducing glare. Never
+  select between competing payment codes silently. A decoded message
+  still needs full transport, policy and ownership checks and explicit
+  user review before signing.
 
 ## Reproduce the host experiment
 
@@ -70,13 +95,19 @@ node scripts/camera-budget.js
 node --test tests/unit/camera-budget.test.js
 ```
 
-The [synthetic test](../../tests/unit/camera-budget.test.js) takes the two
-green samples of each 2 × 2 GBRG cell and averages them, ignoring padding.
-This produces one quarter as many pixels without a full RGB conversion.
-The helper accepts only the stated format and dimensions, zero crop and
-an integer pitch of 800–1,024 bytes. This cap is a host test assumption.
-A mismatched Bayer phase or flipped frame can invalidate the interpretation.
-No QR decoder runs here.
+The [synthetic tests](../../tests/unit/camera-budget.test.js) check that
+the entire active area survives, including edge pixels, at nonzero buffer
+offsets and with padded rows. The helper accepts a fixed uncropped
+800 × 640 GBRG layout with a host pitch of 800–1,024 bytes. Views share
+the original memory. Their owner must keep it stable while in use.
+No luminance conversion, QR decoder or device timing runs in this helper.
+
+In a [separate desktop comparison](https://github.com/cuddy-five/esp32p4/issues/51),
+the previous reduced image plus fixed center retry recovered 46 of 64
+clean corner placements. Keeping the whole frame recovered 64 of 64.
+Reduced contrast and blur still caused misses for very small modules.
+These were synthetic monochrome samples. Actual camera reliability and
+speed remain unmeasured.
 
 ## Evidence for an authorized board trial
 
@@ -92,19 +123,27 @@ No QR decoder runs here.
    If the driver cannot establish completeness, reject the frame.
    Never recycle a frame still being read. Drop surplus captures safely or
    stop the receiver if no slot is available. Reject incomplete frames.
-3. Use known public codes at different sizes, angles, distances and lighting.
-   Compare the reduced image with a full-resolution crop from the retained
-   frame. Check the decoded bytes against the original fixture. Preserve
-   the quiet zone. If dense codes lose detail, try smaller QR payloads or
-   decode a bounded crop before increasing resolution.
-4. Exercise missing frames, slow consumers, bad lengths, cancellation and
+3. Test public fixtures on phones and paper. Include all corners, varied
+   distances, tilt, glare, dim light, screen refresh, motion, small dense
+   codes and multiple visible codes. Check decoded bytes against expected
+   data. Reject ambiguous or malformed inputs without producing a payment.
+   Test animated transfers separately for missing or repeated fragments.
+   Measure complete transfer time as well as first-fragment latency.
+4. **Proposed usability targets for single codes.** In each ordinary test
+   condition, aim for at least 99 of 100 presentations to decode exactly
+   within one second without repositioning. Aim for a 95th percentile of
+   500 ms or less from the complete symbol becoming visible to successful
+   validation. Count misses as timeouts and record wrong results separately.
+   Any wrong accepted payload is a blocker. Record cold start separately.
+   Report stress cases individually. These targets need hardware validation.
+5. Exercise missing frames, slow consumers, bad lengths, cancellation and
    reset. Measure peak internal and external usage, capture time, dropped
    frames and successful decodes. Record build, silicon, PSRAM settings,
    sensor mode and limits. Stop on corruption or unreliable DMA. Do not
    move raw buffers into memory reserved for wallet secrets.
-5. For the future signer, finish scanning before recovery or signing.
+6. For the future signer, finish scanning before recovery or signing.
    Stop the sensor and DMA, verify idle, revoke access, clear all capture
-   and preview buffers including backups, and retain only the bounded
+   and derived image buffers including backups, and retain only the bounded
    transaction bytes for independent validation. If shutdown or cleanup
    fails, refuse to proceed. Test isolation with synthetic markers before
    any secret processing. Keep secrets out of external PSRAM.

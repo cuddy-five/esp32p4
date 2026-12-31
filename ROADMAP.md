@@ -115,7 +115,10 @@ transaction restrictions (RDTS) with the owner in [#21](https://github.com/cuddy
 ### 5. [Review and exchange a payment on the device](https://github.com/cuddy-five/esp32p4/issues/54)
 
 Combine milestones 1–4. Select a bounded QR format for the camera and decide
-how to return the PSBT without breaking the air gap.
+how to return the PSBT without breaking the air gap. Measure first-read
+speed and exact recovery without repositioning on phones and paper. Scan
+the [full camera frame](docs/runbooks/camera-feasibility.md#how-to-keep-scans-quick)
+without lossy compression or a fixed center crop.
 Reject mixed sessions and conflicting frames. Handle missing, repeated,
 out-of-order and oversized data safely. Verify receive addresses locally.
 Explain the privacy impact before exporting account public data. Display
