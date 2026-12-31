@@ -76,8 +76,9 @@ Roles are structurally adversarial. The implementer wants to merge; the
 reviewer is rewarded for finding reasons not to; the security auditor assumes
 the change is hostile until shown otherwise; the verifier re-derives the
 evidence instead of trusting it. No role may approve its own output, and
-each review runs in a fresh session. All roles use Copilot Auto with
-Intelligence. See [review independence](docs/architecture/adversarial-loop.md).
+each review runs in a fresh session. The owner chooses when to switch
+between Astra and Copilot. Copilot roles use Auto with Intelligence.
+See [operating limits](docs/decisions/0003-agent-operating-limits.md).
 
 ## Available and planned controls
 

@@ -57,9 +57,12 @@ implementation specification. Do not copy its assumptions into a task.
   SHA-256. Do not replace transaction or address hashes with BLAKE2b.
 - **Stateless operation:** do not persist seeds, private keys or signing history.
   Secret handling needs a reviewed lifetime and memory-placement design.
+- **Public prototype:** leave the radio connected and assume it can transmit.
+  Use the [camera feasibility plan](camera-feasibility.md) and
+  `node scripts/camera-budget.js` for buffer estimates. Use public data only.
 - **Radio isolation:** firmware must not depend on the onboard ESP32-C6. The
-  owner selected physical removal of the chip or its antenna feed; the latter
-  leaves the chip running. Neither software omission nor the current records
+  owner will choose the isolation method after the prototype. Removing
+  only the antenna feed leaves the chip running. Neither software omission nor the current records
   proves that the physical unit is isolated.
 - **Hardware limits:** a `no_std` cross-build is not a linked boot image, a
   peripheral test, a secret-placement check, or a radio-isolation measurement.
@@ -100,10 +103,10 @@ This is a dependency order, not approval to implement every stage:
    Build to its tables. A choice it leaves open goes back to the owner.
 3. Build bounded parsing and policy checks in the hardware-independent core;
    add reviewed key derivation and signing using public test vectors.
-4. Establish the exact board, camera, chip revision, HAL support and isolation
-   evidence. Bring up each peripheral in its own task with no secrets. The
-   camera needs a driver written for this project: boot, then the sensor's
-   chip ID over I2C, then frames, then QR reading, each proven on the board.
+4. Confirm the PCB, chip, wiring and available driver support. Use public
+   fixtures with the C6 attached and unused. Prove boot, sensor ID over I2C,
+   capture and QR reading in separate steps. After prototyping, the owner
+   chooses the isolation method. Verify it before any real secrets or funds.
 5. Connect bounded transport, transaction display, explicit user approval and
    signing. Test cancellation and failure paths before release work.
 6. Verify the complete device and release process separately. Host tests alone

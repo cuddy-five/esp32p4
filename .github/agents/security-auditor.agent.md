@@ -49,7 +49,7 @@ Audit the exact change in a separate session. Never audit your own work. Follow 
 2. **ESP32-P4 Stateless Hardware Wallet Firmware (`firmware/**`)**:
    - **Memory & Zeroization**: Verify the exact board and memory layout from trusted board documentation before stating capacities. Check secret placement, zeroization and debug redaction against the verified design. `device-references` records which masters (LP core, DMA) can reach each memory and what stays powered in sleep.
    - **Constant-Time Execution**: Confirm all MAC, digest, and signature comparisons use `subtle::ConstantTimeEq` with zero secret-dependent branching.
-   - **Air-Gap Quarantine**: The approved isolation method is physical removal of the board's ESP32-C6 or its antenna feed (owner decision, 2026-11-03; `device-references`). Flag code that powers, resets or talks to the C6, and any claim that GPIO or PMIC shutdown isolates it.
+   - **Air-Gap Quarantine**: The C6 may remain attached only for public prototype tests. Treat it as active. Require independent isolation evidence for the owner's eventual method before real secrets or funds. Flag code that powers, resets or talks to the C6, and any claim that GPIO or PMIC shutdown isolates it.
    - **Signing Rules**: The device signs only with the unified sighash (owner decision, 2026-11-03). Flag any other sighash path.
    - **Secure Boot**: On ESP32-P4 v3.x the hardware ECDSA check accepts forged signatures (erratum ECDSA_DS-836), so Secure Boot must use RSA keys. Flag ECDSA Secure Boot.
    - **Panic-Free Hostile Input Parsing**: Confirm zero `unwrap()`, `expect()`, or `[i]` slice indexing on camera QR frames, CBOR, or PSBTs.

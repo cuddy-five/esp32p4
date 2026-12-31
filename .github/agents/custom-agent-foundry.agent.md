@@ -61,7 +61,7 @@ When a user wants to create or upgrade a custom agent, start by understanding:
 
 **Model Selection and Separation of Duties (`AGENTS.md` & `state-machine.yaml`):**
 - **Never Approve Your Own Work**: The role that produces a `plan`, code change, or `evidence` artifact MUST NEVER review, audit, verify, or merge it.
-- Use Copilot Auto with Intelligence for every role. Reviews require different producers in separate sessions. Record the observed model and family or mark them unknown.
+- Respect the owner's choice of Astra or Copilot. Use Auto with Intelligence within Copilot. Reviews require different producers in separate sessions. Record the observed model and family or mark them unknown.
 - **No Shared Scratch Memory**: When handing off from `implementer` to `reviewer` or `security_auditor`, pass the exact relevant diff/snapshot, owner request, scope, checks and results; use `task`, `plan`, and `evidence` JSON only when explicitly requested—never the implementer's private chain-of-thought or persuasive rationale.
 
 **Registry & Linter Synchronization:**

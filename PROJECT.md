@@ -9,11 +9,10 @@ tests. Its Node.js utilities remain reusable by other projects.
 
 The intended product is a **stateless, air-gapped wallet for the Bitcoin
 BLAKE2b fork**, written in Rust `no_std`, on the **Waveshare
-ESP32-P4-WIFI6-Touch-LCD-3.5**. The intended ESP32-P4 **chip revision is v3.2**;
-this is not a confirmed PCB revision or a measurement of the owner's device.
-This is the board the owner bought. The owner states that it carries the
-installed 5 MP OV5647 camera (recorded 2026-10-26) and believes v3.2 refers to
-the chip (2026-11-13). Neither has been checked on the device.
+ESP32-P4-WIFI6-Touch-LCD-3.5**. The [unit readout](.github/skills/device-references/references/board-waveshare-esp32-p4-wifi6-touch-lcd-3.5.md)
+reports ESP32-P4 **chip revision v3.2**, 40 MHz crystal and 16 MB flash.
+Confirm the PCB revision separately. The owner reports an installed 5 MP
+OV5647 sensor. Its identity and wiring still need device checks.
 
 ## Start a task
 
@@ -36,24 +35,24 @@ resuming it; a local note cannot reveal a later halt or changed commit.
 | --- | --- |
 | Unified-only signing | Refuse legacy sighash requests. The [pinned fork rules](.github/skills/device-references/references/fork-rules.md) define the unified message and test vectors. BLAKE2b proof of work does **not** replace the signing hash with BLAKE2b. |
 | First signing scope | [ADR 0004](docs/decisions/0004-first-signing-scope.md), accepted 2026-11-15: the device's own P2WPKH coins only, PSBT version 0, `ALL\|UNIFIED` only, every input or none, one change output it re-derives, fixed size and fee limits. Its refusal table is the test list. Changing a row is an owner decision. |
-| Optical transport | The plan is for PSBTs to reach the device through the camera, read by a `no_std` driver written for this project (owner: feasibility report first, 2026-10-26; restated 2026-11-15). The [chip reference](.github/skills/device-references/references/chip-esp32-p4.md#camera-input-what-a-driver-can-build-on) lists what the driver can build on. Nothing is proven on the board. |
+| Optical transport | The plan is for PSBTs to reach the device through the camera, read by a `no_std` driver written for this project (owner: feasibility report first, 2026-10-26; restated 2026-11-15). The [chip reference](.github/skills/device-references/references/chip-esp32-p4.md#camera-input-what-a-driver-can-build-on) lists what the driver can build on. Prioritize quick first reads across the whole frame. Keep full detail and avoid lossy compression, downsampling and forced centering. [Measure scan reliability](docs/runbooks/camera-feasibility.md#evidence-for-an-authorized-board-trial) on the board. |
 | Stateless secrets | Do not persist seeds, private keys or signing history. Secret lifetime, cleanup, placement and recovery need explicit design and tests. |
-| Air gap | Firmware must not depend on the onboard C6 or its SDIO link. The owner selected C6 removal or antenna-feed removal; these are different guarantees, neither verified on the device. See the [board reference](.github/skills/device-references/references/board-waveshare-esp32-p4-wifi6-touch-lcd-3.5.md). |
+| Air gap | Leave the C6 attached for public tests. Treat it as active. Wallet firmware must work without the C6 and must never initialize or use its SDIO link, Wi-Fi or BLE. The owner will choose how to isolate the radio after the prototype. [Verify isolation](docs/runbooks/camera-feasibility.md) before any real secrets or funds. |
 | Evidence before hardware assumptions | Match the actual chip revision, board wiring and selected libraries to the [device references](.github/skills/device-references/SKILL.md). A source capability is not a device test. |
 | Bounded hostile input | Transaction, PSBT and optical inputs need explicit size and work limits, checked arithmetic, rejection tests and no runtime panics. Parsing success is not permission to sign. |
-| Independent checks | Use Copilot Auto with Intelligence for all roles. Code review, security audit and verification require independent producers in separate sessions. Record observed model and family or mark them unknown under [ADR 0003](docs/decisions/0003-agent-operating-limits.md). |
+| Independent checks | The owner selects Astra or Copilot. Copilot uses Auto with Intelligence. Code review, security audit and verification require independent producers in separate sessions. Record observed model and family or mark them unknown under [ADR 0003](docs/decisions/0003-agent-operating-limits.md). |
 
-## Observed repository state — 2026-11-13
+## Observed repository state — 2026-12-31
 
-Refresh this snapshot before choosing a dependent task.
+At [main after #56](https://github.com/cuddy-five/esp32p4/tree/c7ccb218983a9824e6b1168aa27b8c75168fa8d1)
+the [wallet library](firmware/wallet-core/src/lib.rs) reads transactions and
+PSBT v0, checks policy and origins, matches claims against a separately
+trusted BIP84 public account and reproduces 166 unified digest vectors.
+[Milestone 1](https://github.com/cuddy-five/esp32p4/issues/50) links the
+independent reviews. No seed recovery, private derivation or signing path
+is implemented. Public account matching proves neither private-key possession
+nor whether a coin is unspent.
 
-- `firmware/wallet-core` holds a transaction reader (`tx`) and the fork's
-  unified signature hash (`sighash`). It reproduces all 166 vectors of the
-  pinned Bitcoin Knots release, holds no key and signs nothing. It has run only
-  on a development computer. Its one dependency is `bitcoin_hashes` (SHA-256).
-  [PR #36](https://github.com/cuddy-five/esp32p4/pull/36) records its reviews.
-- 2026-11-15: no code enforces ADR 0004 yet. The first task under it is the
-  PSBT version 0 reader, with the rules that need no key.
 - The pinned firmware gate checks formatting, lints, host tests and a RISC-V
   library build. There is no bootable wallet image.
 - The `firmware` review domain is `task_required`: a pull request that changes
@@ -61,18 +60,16 @@ Refresh this snapshot before choosing a dependent task.
   [wallet task worksheet](docs/templates/wallet-task.md) to prepare them.
 - `evidence --base --run`, `gate check`, `task status` and `overview` are
   available. They collect or evaluate facts; they do not start agents. There is
-  no automatic dispatcher. The declared rulesets were live with no drift on
-  2026-11-13 (`settings check`); check again before relying on them.
+  no automatic dispatcher. Run `settings check` before relying on live rules.
 
 ## Decisions still needed before dependent implementation
 
-- Choose the Rust crates for secp256k1, BIP32 and BIP39. ADR 0004 leaves them
-  open, and its key, ownership and change checks cannot be built without them.
-  The PSBT reader that needs no key does not wait for this.
+- Review BIP39, private derivation and signing separately. [PR #48](https://github.com/cuddy-five/esp32p4/pull/48)
+  selected `bip32` and `k256` for public derivation only.
 - Choose the QR format for a PSBT too large for one code, with its limits, and
   how the signed PSBT gets back.
-- Confirm on the device: chip and PCB revision, the installed camera and its
-  wiring, the pin map and the radio rework.
+- Confirm the PCB revision, camera identity, wiring and pin map. Measure
+  the selected radio isolation separately after the prototype.
 - Choose the transaction review UI and what the user must approve on screen.
 - Resolve RDTS applicability from pinned rules; choose entropy conditioning,
   secret-memory placement and cleanup evidence. Camera noise is not assumed safe.

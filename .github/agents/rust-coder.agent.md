@@ -94,9 +94,10 @@ Leave unrelated skills unloaded.
   separate requirements. Do not assume the
   chip's ECDSA peripheral supports Bitcoin's secp256k1 or that an RNG capability
   proves the entropy source is active.
-- Firmware must not depend on the ESP32-C6 or its SDIO link. The owner's physical
-  isolation choice is C6 removal or antenna-feed removal; these provide different
-  guarantees, and neither has been verified on the device. Omitting radio code
+- Firmware must not depend on the ESP32-C6 or its SDIO link.
+  The C6 may remain attached for public prototype tests only. Assume it can
+  transmit. The owner will choose the isolation method after development.
+  Antenna-feed removal leaves the C6 running. Omitting radio code
   or driving an enable pin does not prove physical isolation.
 - Prove secret placement with the linked image and memory map for the selected
   chip revision. Host tests, cross-compilation and Rust types do not prove SRAM

@@ -70,7 +70,8 @@ prove which model ran or enforce session isolation.
 
 ### Models
 
-Use **Auto with Intelligence** for every role. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
+The owner chooses between Astra and Copilot. Never switch providers
+automatically. When assigned to Copilot, use **Auto with Intelligence**. [Copilot Student](https://docs.github.com/en/copilot/get-started/plans)
 uses automatic selection. The [repository settings](../../.github/copilot/settings.json)
 select `model: auto` and `autoTier: intelligence` for new Copilot CLI sessions.
 The role's reasoning effort is a separate request. The underlying model can
@@ -211,7 +212,8 @@ marked verified or unverified, with its source. State on 2026-11-03:
   mode. The manual's peripheral table has wrong addresses, so code takes them
   from ESP-IDF or the Rust PAC.
 - **Owner decisions (2026-11-03).** The device signs only with the unified
-  sighash. The ESP32-C6 is to be removed from the board, or its antenna feed.
+  sighash. The owner deferred the ESP32-C6 isolation method until after
+  [public prototype tests](camera-feasibility.md).
   Whether to enforce the RDTS limits is deferred to
   [#21](https://github.com/cuddy-five/esp32p4/issues/21).
 

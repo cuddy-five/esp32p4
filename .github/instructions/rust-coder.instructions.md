@@ -73,10 +73,11 @@ input, not authoritative requirements for this board.
 
 ## Physical boundaries
 
-Firmware must not depend on the ESP32-C6 or its SDIO link. The owner chose C6
-removal or antenna-feed removal; removing the antenna feed leaves the C6
-running and is not equivalent to removing it. Physical rework and its checks
-remain unverified. Software shutdown and omitted radio drivers do not prove
+Firmware must not depend on the ESP32-C6 or its SDIO link.
+The C6 remains attached for public prototype work only. Treat it as active.
+The owner will choose the isolation method after the prototype. Removing
+the antenna feed leaves the C6 running. Verify physical isolation before
+handling real secrets. Software shutdown and omitted radio drivers do not prove
 isolation. External data ports, debug access, optical transport and provisioning
 need explicit task requirements; do not enable interfaces as an incidental
 implementation convenience.

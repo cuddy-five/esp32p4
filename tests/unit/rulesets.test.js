@@ -258,6 +258,27 @@ test("every declared required check is a job that runs on pull requests", () => 
   const required = declared.rulesets.flatMap((r) => r.rules ?? [])
     .filter((rule) => rule.type === "required_status_checks")
     .flatMap((rule) => rule.parameters.required_status_checks.map((c) => c.context));
-  assert.ok(required.includes("task-gate"));
+  const main = declared.rulesets.find((r) => r.enforcement === "active" &&
+    r.target === "branch" && r.conditions.ref_name.include.includes("~DEFAULT_BRANCH"));
+  const checks = main.rules.find((r) => r.type === "required_status_checks").parameters;
+  assert.equal(checks.strict_required_status_checks_policy, true);
+  for (const name of ["test", "validate-examples", "lint-workflows", "firmware", "task-gate", "dependency-review"]) {
+    assert.ok(checks.required_status_checks.some((c) => c.context === name), name);
+  }
   assert.deepEqual(required.filter((c) => !reported.has(c)), []);
+});
+
+test("dependency review runs on all PRs and blocks high severity findings", () => {
+  const file = new URL("../../.github/workflows/ci.yml", import.meta.url);
+  const ci = YAML.parse(fs.readFileSync(file, "utf8"));
+  assert.ok(Object.hasOwn(ci.on, "pull_request"));
+  assert.equal(ci.on.pull_request, null, "do not filter required jobs by path or branch");
+  const job = ci.jobs["dependency-review"];
+  assert.equal(job.if, "${{ github.event_name == 'pull_request' }}");
+  assert.equal(job["continue-on-error"] ?? false, false);
+  const review = job.steps.find((step) => step.uses?.startsWith("actions/dependency-review-action@"));
+  assert.ok(review);
+  assert.equal(review.if, undefined);
+  assert.equal(review["continue-on-error"] ?? false, false);
+  assert.equal(review.with["fail-on-severity"], "high");
 });
