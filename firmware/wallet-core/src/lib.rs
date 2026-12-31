@@ -7,6 +7,7 @@
 //! * [`script`] classifies the output script kinds the signer accepts.
 //! * [`policy`] applies the first-signer policy.
 //! * [`origin`] inspects untrusted mainnet BIP84 claims one at a time.
+//! * [`ownership`] matches all claims against a separately trusted public account.
 //!
 //! Nothing here holds a private key or signs. The crate is `no_std` and uses no heap,
 //! so the same code runs on the chip and in host tests. Every function that
@@ -16,6 +17,7 @@
 #![no_std]
 
 pub mod origin;
+pub mod ownership;
 pub mod policy;
 pub mod psbt;
 pub mod script;
