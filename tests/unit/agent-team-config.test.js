@@ -84,10 +84,49 @@ describe("Owner-directed agent team configuration", () => {
       .map((agent) => [agent.id.replaceAll("_", "-"), agent]));
     for (const name of expectedAgents) {
       const { model, reasoningEffort } = readProfile(path.join(agentsDir, `${name}.agent.md`)).header;
-      if (!registered.has(name)) continue;
+      assert.ok(registered.has(name), `${name} is missing from the registry`);
       assert.equal(model, registered.get(name).model, `${name} profile and registry models differ`);
       assert.equal(reasoningEffort, registered.get(name).reasoning_effort, `${name} profile and registry efforts differ`);
     }
+  });
+
+  test("skill registry exactly matches the project skill directories", () => {
+    const registered = JSON.parse(fs.readFileSync(".skills.registry.json", "utf8")).skills.map((skill) => skill.id).sort();
+    assert.deepEqual(registered, skillDirs);
+  });
+
+  test("retired infer frontmatter is absent and the foundry remains explicit-only", () => {
+    for (const name of expectedAgents) {
+      const { header } = readProfile(path.join(agentsDir, `${name}.agent.md`));
+      assert.ok(!("infer" in header), `${name} uses retired infer frontmatter`);
+    }
+    assert.equal(readProfile(path.join(agentsDir, "custom-agent-foundry.agent.md")).header["disable-model-invocation"], true);
+  });
+
+  test("workflow checkouts do not persist credentials and Dependabot cooldowns cover each ecosystem", () => {
+    for (const file of fs.readdirSync(".github/workflows").filter((name) => name.endsWith(".yml"))) {
+      const workflow = YAML.parse(fs.readFileSync(path.join(".github/workflows", file), "utf8"));
+      for (const job of Object.values(workflow.jobs ?? {})) {
+        for (const step of job.steps ?? []) {
+          if (step.uses?.startsWith("actions/checkout@")) {
+            assert.equal(step.with?.["persist-credentials"], false, `${file}: checkout persists credentials`);
+          }
+        }
+      }
+    }
+    const dependabot = YAML.parse(fs.readFileSync(".github/dependabot.yml", "utf8"));
+    for (const update of dependabot.updates) {
+      assert.equal(update.cooldown?.["default-days"], 7, update["package-ecosystem"]);
+    }
+  });
+
+  test("task-gate authenticates its private-repository fetch without persisting credentials", () => {
+    const workflow = YAML.parse(fs.readFileSync(".github/workflows/merge-gate.yml", "utf8"));
+    const steps = workflow.jobs["task-gate"].steps;
+    const fetch = steps.find((step) => step.name === "Fetch the PR head as data");
+    assert.equal(fetch.env.GH_TOKEN, "${{ github.token }}");
+    // The empty helper clears inherited ones; gh reads GH_TOKEN itself.
+    assert.equal(fetch.run, `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --no-tags origin "$HEAD_SHA"`);
   });
 
   test("every project skill has frontmatter Copilot accepts and pre-approves no tools", () => {

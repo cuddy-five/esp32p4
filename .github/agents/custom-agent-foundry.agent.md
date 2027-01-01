@@ -4,7 +4,6 @@ description: 'Expert at designing, validating, and registering custom agents, sk
 argument-hint: 'Describe the agent role, control-plane or ESP32-P4 firmware domain, required tools/MCPs, and handoff chain'
 model: auto
 reasoningEffort: medium
-infer: false
 disable-model-invocation: true
 tools: ['read', 'search', 'edit', 'execute', 'web', 'agent', 'github/*', 'context7/*', 'todo']
 skills: [skill-creator]
@@ -116,7 +115,7 @@ argument-hint: 'Guidance text for users on required contract paths or issue numb
 model: auto
 modelPolicy: required # Include this declaration for review roles
 reasoningEffort: medium # Required by policy check: low for routing, medium by default, high for plans, wallet code and audits
-infer: true # Set false (and disable-model-invocation: true) for meta-agents or destructive tools requiring explicit invocation
+disable-model-invocation: true # For meta-agents or destructive tools requiring explicit invocation
 tools: ['read', 'search', 'github/*'] # Choose tools supported by the client
 skills: [skill-name] # Preloaded in full on every run; at most three. Name optional skills in the body.
 include-custom-instructions: true # Pass repository instructions to CLI subagents

@@ -2,130 +2,269 @@
   "schema_version": 1,
   "skills": [
     {
-      "id": "code-reviewer",
-      "name": "Code Reviewer",
-      "description": "Choose to review any code change for quality, maintainability and bugs, in any language. Not for security-only audits.",
-      "category": "review",
-      "provider": "ecc",
-      "cost": {
-        "ai_credits": 500,
-        "description": "Per review session"
-      },
-      "prerequisites": [],
-      "enabled": true,
-      "models": [
-        "auto"
-      ],
-      "tags": [
-        "code-quality",
-        "review",
-        "architecture"
-      ]
-    },
-    {
-      "id": "security-reviewer",
-      "name": "Security Reviewer",
-      "description": "Choose to look for vulnerabilities: secrets, injection, unsafe input handling, OWASP Top 10. Not for style or general quality review.",
-      "category": "security",
-      "provider": "ecc",
-      "cost": {
-        "ai_credits": 600,
-        "description": "Per security review"
-      },
-      "prerequisites": [],
-      "enabled": true,
-      "models": [
-        "auto"
-      ],
-      "tags": [
-        "security",
-        "vulnerabilities",
-        "owasp"
-      ]
-    },
-    {
-      "id": "tdd-guide",
-      "name": "Test-Driven Development Guide",
-      "description": "Choose when building new behavior or fixing a bug test-first with high coverage. Not for writing a plan or design.",
-      "category": "testing",
-      "provider": "ecc",
-      "cost": {
-        "ai_credits": 400,
-        "description": "Per feature test suite"
-      },
-      "prerequisites": [],
-      "enabled": true,
-      "models": [
-        "auto"
-      ],
-      "tags": [
-        "tdd",
-        "testing",
-        "coverage"
-      ]
-    },
-    {
-      "id": "doc-updater",
-      "name": "Documentation Updater",
-      "description": "Choose to update READMEs, guides or codemaps so documentation matches the code. Not for changing program behavior.",
+      "id": "acquire-codebase-knowledge",
+      "name": "Acquire Codebase Knowledge",
+      "description": "Choose when explicitly asked to map, document, or onboard into a codebase. Not for routine feature work or narrow fixes.",
       "category": "documentation",
-      "provider": "ecc",
-      "cost": {
-        "ai_credits": 250,
-        "description": "Per documentation update"
-      },
-      "prerequisites": [],
-      "enabled": true,
-      "models": [
-        "auto"
-      ],
-      "tags": [
-        "documentation",
-        "codemaps",
-        "guides"
-      ]
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
     },
     {
-      "id": "refactor-cleaner",
-      "name": "Refactor Cleaner",
-      "description": "Choose to remove dead code, unused dependencies and duplication without changing behavior. Not for adding features.",
-      "category": "maintenance",
-      "provider": "ecc",
-      "cost": {
-        "ai_credits": 300,
-        "description": "Per refactoring batch"
-      },
-      "prerequisites": [],
-      "enabled": true,
-      "models": [
-        "auto"
-      ],
-      "tags": [
-        "refactoring",
-        "dead-code",
-        "cleanup"
-      ]
+      "id": "agent-security-hardening",
+      "name": "Agent Security Hardening",
+      "description": "Choose when building or reviewing an agent runtime that handles untrusted content, tools, or credentials. Not for general web security.",
+      "category": "security",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "tags": ["security"],
+      "enabled": true
     },
     {
-      "id": "architect",
-      "name": "Software Architect",
-      "description": "Choose when designing or planning structure, approach or trade-offs for new work, including writing a plan. Not for small edits or routine fixes.",
+      "id": "agentic-actions-auditor",
+      "name": "Agentic Actions Auditor",
+      "description": "Choose when auditing GitHub Actions integrations that invoke AI agents for prompt injection risks. Not for ordinary non-agent workflows.",
+      "category": "security",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "tags": ["security"],
+      "enabled": true
+    },
+    {
+      "id": "code-review",
+      "name": "Code Reviewer",
+      "description": "Choose when reviewing changes since a fixed point against repository standards and the specification. Not for implementing fixes.",
+      "category": "review",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "codebase-design",
+      "name": "Codebase Design",
+      "description": "Choose when designing module interfaces, seams, or opportunities for deeper modules. Not for routine bug fixes.",
       "category": "architecture",
-      "provider": "ecc",
-      "cost": {
-        "ai_credits": 700,
-        "description": "Per architectural review"
-      },
-      "prerequisites": [],
-      "enabled": true,
-      "models": [
-        "auto"
-      ],
-      "tags": [
-        "architecture",
-        "design",
-        "scalability"
-      ]
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "context-engineering",
+      "name": "Context Engineering",
+      "description": "Choose when mapping relevant repository context and sequencing changes across modules. Not for unrelated repository-wide discovery.",
+      "category": "architecture",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "device-references",
+      "name": "Device References",
+      "description": "Choose when relying on wallet hardware, protocol, or signing claims that need sourced evidence. Not for approving an implementation.",
+      "category": "documentation",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "differential-review",
+      "name": "Differential Review",
+      "description": "Choose when reviewing a change for security regressions, blast radius, and missing coverage. Not for implementing the change.",
+      "category": "security",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "tags": ["security"],
+      "enabled": true
+    },
+    {
+      "id": "domain-modeling",
+      "name": "Domain Modeling",
+      "description": "Choose when sharpening project terminology, the glossary, or an architecture decision. Not for routine code edits.",
+      "category": "architecture",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "github-actions-hardening",
+      "name": "GitHub Actions Hardening",
+      "description": "Choose when writing or assessing workflow security, permissions, action pins, and trust boundaries. Not for unrelated application security.",
+      "category": "security",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "tags": ["security"],
+      "enabled": true
+    },
+    {
+      "id": "handoff",
+      "name": "Handoff",
+      "description": "Choose when transferring unfinished work or results with the exact snapshot and actual checks. Not for writing a plan or review.",
+      "category": "documentation",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "implementation",
+      "name": "Implementation",
+      "description": "Choose when executing owner-requested control-plane or firmware work with focused tests. Not for independent review of the same work.",
+      "category": "implementation",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "investigate-first",
+      "name": "Investigate First",
+      "description": "Choose when diagnosing an unclear failure or testing a claim before choosing a fix. Not for implementing a known solution.",
+      "category": "maintenance",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "lean-build",
+      "name": "Lean Build",
+      "description": "Choose when implementing a small complete feature or integration without unnecessary expansion. Not for repairing an existing bug.",
+      "category": "implementation",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "mcp-security-audit",
+      "name": "MCP Security Audit",
+      "description": "Choose when auditing MCP server configurations for secrets, unsafe commands, or mutable dependencies. Not for general workflow review.",
+      "category": "security",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "tags": ["security"],
+      "enabled": true
+    },
+    {
+      "id": "planning",
+      "name": "Planning",
+      "description": "Choose when an owner requests a scoped plan with sequence, checks, and unresolved decisions. Not for implementing that plan.",
+      "category": "architecture",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "property-based-testing",
+      "name": "Property-Based Testing",
+      "description": "Choose when testing input-domain invariants in parsers, conversions, or validators. Not for coverage-guided fuzzing or benchmarks.",
+      "category": "testing",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "review",
+      "name": "Review",
+      "description": "Choose when conducting adversarial plan, code, or security review against review domains. Not for fixing the reviewed changes.",
+      "category": "review",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "rust-patterns",
+      "name": "Rust Patterns",
+      "description": "Choose when writing wallet Rust that needs no_std patterns, bounds, and secret hygiene. Not for general control-plane JavaScript.",
+      "category": "implementation",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "rust-testing",
+      "name": "Rust Testing",
+      "description": "Choose when testing wallet Rust with boundary cases, vectors, and available toolchains. Not for claiming unrun device tests.",
+      "category": "testing",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "skill-creator",
+      "name": "Skill Creator",
+      "description": "Choose when the Foundry creates, adapts, or reviews a repository Copilot skill. Not for writing an agent profile alone.",
+      "category": "implementation",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "surgical-patch",
+      "name": "Surgical Patch",
+      "description": "Choose when fixing a bug at its narrow owning layer with a regression test. Not for new features or reviewing a change.",
+      "category": "maintenance",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "test-gap-audit",
+      "name": "Test Gap Audit",
+      "description": "Choose when auditing missing or weak tests for a named scope or the repository. Not for general security or bug review.",
+      "category": "testing",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "triage",
+      "name": "Triage",
+      "description": "Choose when the owner explicitly starts issue triage to assess and categorize work. Not for automatic dispatch or approvals.",
+      "category": "maintenance",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "verification",
+      "name": "Verification",
+      "description": "Choose when independently running control-plane and firmware checks for merge-gate evidence. Not for implementing the work being checked.",
+      "category": "testing",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
+    },
+    {
+      "id": "verify-and-stop",
+      "name": "Verify and Stop",
+      "description": "Choose when independently checking completed work against its acceptance conditions. Not for fixing, reviewing, or extending it.",
+      "category": "testing",
+      "provider": "internal",
+      "cost": { "ai_credits": 0, "description": "No credit estimate available" },
+      "models": ["auto"],
+      "enabled": true
     }
   ]
 }

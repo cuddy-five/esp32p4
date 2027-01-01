@@ -2,6 +2,72 @@
   "schema_version": 1,
   "agents": [
     {
+      "id": "coordinator",
+      "name": "Coordinator",
+      "description": "Choose when owner-directed work needs coordination, progress summaries, or specialist routing. Not for writing application code or reviewing it.",
+      "model": "auto",
+      "reasoning_effort": "low",
+      "budget": {
+        "max_ai_credits": 4000,
+        "max_tokens_per_request": 8000,
+        "max_concurrent_tasks": 1
+      },
+      "scope": {
+        "allowed_paths": [],
+        "forbidden_paths": [".env*", "**/node_modules/**", "**/.git/**"]
+      },
+      "approval_rules": {
+        "requires_approval_for_paths": [],
+        "min_approval_level": "owner"
+      },
+      "timeout_ms": 300000,
+      "enabled": true
+    },
+    {
+      "id": "rust_coder",
+      "name": "Rust Coder",
+      "description": "Choose when owner-approved Rust or wallet work needs implementation or research grounded in device evidence. Not for independent review or merge approval.",
+      "model": "auto",
+      "reasoning_effort": "high",
+      "budget": {
+        "max_ai_credits": 8000,
+        "max_tokens_per_request": 16000,
+        "max_concurrent_tasks": 1
+      },
+      "scope": {
+        "allowed_paths": ["firmware/**", "experiments/**", "docs/runbooks/**"],
+        "forbidden_paths": [".env*", "**/node_modules/**", "**/.git/**"]
+      },
+      "approval_rules": {
+        "requires_approval_for_paths": ["firmware/**"],
+        "min_approval_level": "owner"
+      },
+      "timeout_ms": 600000,
+      "enabled": true
+    },
+    {
+      "id": "custom_agent_foundry",
+      "name": "Custom Agent Foundry",
+      "description": "Choose when explicitly asked to design or register agent profiles, skills, or MCP toolsets. Not for routine application implementation or independent review.",
+      "model": "auto",
+      "reasoning_effort": "medium",
+      "budget": {
+        "max_ai_credits": 5000,
+        "max_tokens_per_request": 8000,
+        "max_concurrent_tasks": 1
+      },
+      "scope": {
+        "allowed_paths": [".github/agents/**", ".github/skills/**", ".agents.registry.json", ".skills.registry.json", "docs/agents/**"],
+        "forbidden_paths": [".env*", "**/node_modules/**", "**/.git/**"]
+      },
+      "approval_rules": {
+        "requires_approval_for_paths": [".github/agents/**", ".github/skills/**"],
+        "min_approval_level": "owner"
+      },
+      "timeout_ms": 300000,
+      "enabled": true
+    },
+    {
       "id": "planner",
       "name": "Planner",
       "description": "Choose when the request asks to build or refresh codebase knowledge, design architecture, or write a step-by-step plan with tests and rollback. Not for writing code or reviewing.",
