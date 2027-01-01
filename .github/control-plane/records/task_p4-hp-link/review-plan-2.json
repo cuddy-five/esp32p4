@@ -1,0 +1,34 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_p4-hp-link-plan-2",
+  "created_at": "2027-01-01T01:10:49Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/p4-link-plan-reviewer",
+    "role": "reviewer",
+    "model": "GPT-6",
+    "run_id": "/root/plan_review"
+  },
+  "task_id": "task_p4-hp-link",
+  "plan_id": "plan_p4-hp-link-2",
+  "subject": {
+    "sha": "db29e009f4330aba43c67df049fa2f4db7f4f097"
+  },
+  "review_kind": "plan",
+  "verdict": "approve",
+  "summary": "Revision 2 resolves r1 and r2. Both reviewer paths depend on named implementer evidence and a handoff at the integrated code SHA. The separate verifier repeats the checks on that SHA. The two explicit planning transitions and halt checks cover the approval gap. The five-file proposal and ac-1 through ac-7 match the first-link scope of issue #51.",
+  "findings": [],
+  "scope_compliance": {
+    "within_scope": true
+  },
+  "overseer_note": "This advisory review approves only the local draft for your consideration. Your decisions about the ELF-only approach, dependency set and missing tools or packages remain open. Implementation still requires your plan approval. No firmware build, board access, commit or publication occurred.",
+  "annotations": {
+    "model_family": "GPT",
+    "snapshot": "local-only, uncommitted. subject.sha is the base HEAD only. Two untracked files, no deletions.",
+    "manifest": "100644 4fb68e163aacd54e8caf4b6da8cad306b8539e5c83a412161a971ac86c3dcd1e .github/control-plane/records/task_p4-hp-link/plan.json\n100644 8c7ceba7bed7819f3e219791ecf8c6ab097a307e6b369b2d9edee947e5397ec3 .github/control-plane/records/task_p4-hp-link/task.json\n",
+    "manifest_sha256": "400c68b737bdc064d599dce542380a23b84e3cc34ee5e0a4ec9d1c314272880c",
+    "checks": "Rechecked issue #51 updated 2026-12-31T18:08:12Z, both drafts, schemas, gate code, approval transitions and evidence fields. Reproduced the base lock, 120-package candidate and predicted union hashes. Verified 114 cached archives against the local index. Six inactive archives were absent. No combined lock, executable, boot or approval verified.",
+    "tool_failures": "None during recheck. Used existing sibling Ajv packages for schema validation because this checkout lacks node_modules."
+  }
+}

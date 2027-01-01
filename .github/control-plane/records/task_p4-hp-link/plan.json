@@ -1,0 +1,225 @@
+{
+  "contract": "plan",
+  "schema_version": "1.0.0",
+  "id": "plan_p4-hp-link-2",
+  "created_at": "2027-01-01T01:10:00Z",
+  "producer": {
+    "kind": "agent",
+    "role": "planner",
+    "name": "codex/p4-link-planner",
+    "model": "GPT-6",
+    "run_id": "/root"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link",
+    "parent_id": "task_p4-hp-link"
+  },
+  "task_id": "task_p4-hp-link",
+  "status": "draft",
+  "summary": "Test whether Rust 1.97.0 can link p4-link, a silent no_std program for the first ESP32-P4 high-performance core. Inspect the executable file (ELF) and the linker map showing where each part went. Leave the wallet library out of this binary. Stop before making a boot image. This proposal for #51 at db29e009f4330aba43c67df049fa2f4db7f4f097 grants no implementation authority.",
+  "steps": [
+    {
+      "id": "authorize",
+      "kind": "investigate",
+      "role": "coordinator",
+      "description": "Confirm the checkout, open issue, actual PR base, firmware.task_required and any live halt. Arrange a fresh independent plan review against ac-1 through ac-7. Give the owner the review, candidate package set, constraints and open questions. Require a current unedited cuddy-five plan approval on the PR naming this task and plan before implementation. Respect the 72-hour policy and invalidations. No agent posts approvals. Only the owner can authorize commits or publication.",
+      "tests": [
+        "node src/cli.js validate .github/control-plane/records/task_p4-hp-link/task.json .github/control-plane/records/task_p4-hp-link/plan.json",
+        "node src/cli.js policy stages --risk high --tag dependencies --path firmware/Cargo.lock --path firmware/p4-link/build.rs",
+        "Once a PR exists, run node src/cli.js task status --discover --base origin/main --head-sha <PR_HEAD> --pr <PR_NUMBER> before acting. Check the planning gates against current records, owner comment and actual head. No unresolved objection or escalation.",
+        "Before the owner decision, run node src/cli.js gate check --discover --base origin/main --head-sha <PR_HEAD> --pr <PR_NUMBER> --from planning --to awaiting_approval. Require an applicable passing result.",
+        "After the owner decision, run node src/cli.js gate check --discover --base origin/main --head-sha <PR_HEAD> --pr <PR_NUMBER> --from awaiting_approval --to in_progress. Require verified plan approval, current halt check and resolved blocking questions. A skip or task status alone is insufficient."
+      ]
+    },
+    {
+      "id": "baseline",
+      "kind": "investigate",
+      "role": "implementer",
+      "depends_on": [
+        "authorize"
+      ],
+      "description": "In the existing devbox confirm the pinned compiler, target, rustfmt, Clippy, linker, host tools and cached sources before invoking Rustup-managed commands. Prevent automatic installs. Obtain separate owner clearance for any missing software or dependency fetch. Use approved, cached inputs offline. Record tool versions and the baseline host tests and wallet-core feature graph for comparison.",
+      "tests": [
+        "distrobox enter devbox -- bash scripts/gates/firmware-check.sh",
+        "From firmware/ in devbox before and after the change, run cargo tree --locked -p wallet-core --target riscv32imafc-unknown-none-elf -e normal,features,no-proc-macro"
+      ]
+    },
+    {
+      "id": "lock",
+      "kind": "configure",
+      "role": "implementer",
+      "depends_on": [
+        "baseline"
+      ],
+      "files_touched": [
+        "firmware/Cargo.toml",
+        "firmware/Cargo.lock",
+        "firmware/p4-link/Cargo.toml"
+      ],
+      "risk": "high",
+      "reversible": true,
+      "description": "Add p4-link 0.0.0 as one binary member with an explicit src/main.rs path. Inherit edition, Rust version, license, publish and workspace lints. Keep resolver 2. Use [target.riscv32imafc-unknown-none-elf.dependencies] with only esp-hal =1.2.2, default-features false, features esp32p4, rt and exception-handler. No extra runtime or panic crate. Preserve the existing lock, resolve the additive change once with cargo metadata --offline --format-version 1 --filter-platform riscv32imafc-unknown-none-elf in firmware/ and review before any build. No blanket update or hand-edited lock. Treat a missing input or different resolution as a stop.",
+      "tests": [
+        "Check ac-1 and ac-2 against the base lock, the candidate versions and normalized checksum below. Review every source, license, applicable RustSec advisory, generated linker input, build script and procedural macro before execution. Verify registry checksums independently. Do not log private paths or environment contents.",
+        "cargo metadata --locked --offline --format-version 1 --filter-platform riscv32imafc-unknown-none-elf",
+        "cargo tree --locked -p p4-link --target riscv32imafc-unknown-none-elf -e normal,features,no-proc-macro",
+        "cargo tree --locked -p p4-link --target riscv32imafc-unknown-none-elf -e normal,build,features",
+        "cargo tree --locked -p p4-link -e normal,features",
+        "With the old lock and new manifests in a disposable copy, cargo metadata --locked --offline --format-version 1 --filter-platform riscv32imafc-unknown-none-elf must refuse the required lock change. An unrelated cache failure is inconclusive."
+      ]
+    },
+    {
+      "id": "entry",
+      "kind": "implement",
+      "role": "implementer",
+      "depends_on": [
+        "lock"
+      ],
+      "files_touched": [
+        "firmware/p4-link/build.rs",
+        "firmware/p4-link/src/main.rs"
+      ],
+      "risk": "high",
+      "reversible": true,
+      "description": "Make build.rs declare a checked cfg for the exact Cargo TARGET riscv32imafc-unknown-none-elf. Only there emit the cfg and binary-specific rustc-link-arg-bin directives for -Tlinkall.x and -Map=<absolute OUT_DIR>/p4-link.map. Use Rust's rust-lld and HAL-generated scripts. No script copies, runner, custom memory layout or global flags. Keep the host build script lint-clean. In main.rs use conditional no_std and no_main, one synchronous #[esp_hal::main] and one silent #[panic_handler]. Both diverge with core::hint::spin_loop(). No input, heap, unsafe application code, init call or descriptor. Give host Clippy and tests a documented inert host main. Refuse other bare-metal targets.",
+      "tests": [
+        "Check ac-1 and ac-3. The host build must see no P4 entry, custom panic handler, dependency or linker flag. Keep host --workspace --all-targets coverage. No skip feature or fallback on the P4 target.",
+        "Review all new build-script effects. Permit only target checks, Cargo directives and paths under the build output. No network, subprocess, board or ambient configuration discovery."
+      ]
+    },
+    {
+      "id": "link",
+      "kind": "test",
+      "role": "implementer",
+      "depends_on": [
+        "entry"
+      ],
+      "description": "Run the unchanged gate and a separate explicit binary build. Use a fresh empty Cargo target directory for each evidence run. Record the exact commands, git state, enabled features, generated scripts and their hashes. Use the same build's reported OUT_DIR for the map and compiler artifact path for the ELF. Keep outputs local and ignored. Compare the gate's binary with the explicit link. Investigate differences.",
+      "tests": [
+        "distrobox enter devbox -- bash scripts/gates/firmware-check.sh",
+        "cargo clippy --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf -- -D warnings",
+        "cargo build --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf --message-format=json",
+        "sha256sum Cargo.lock <ELF> <MAP>",
+        "readelf -W -h -A -l -S -s -r -d <ELF>",
+        "size -A -x <ELF>",
+        "Check ac-3 through ac-6 against the verification strategy. Use a wallet-core .rlib, a host binary and a mismatched or missing map as negative controls. Record the rejection reason for each."
+      ]
+    },
+    {
+      "id": "handoff",
+      "kind": "document",
+      "role": "implementer",
+      "depends_on": [
+        "link"
+      ],
+      "description": "At the owner-authorized integrated code commit, identify the implementer by name and session. Produce validated implementer evidence and a handoff to the reviewer before code and security review. Bind evidence.subject.sha and handoff.working_ref.sha to that same code SHA. Include changed paths, actual commands, outcomes, ELF and map digests, remaining budget, blockers and next actions. Keep records separate from implementation. Rerun after changes.",
+      "tests": [
+        "node src/cli.js evidence --task .github/control-plane/records/task_p4-hp-link/task.json --sha <CODE_SHA> --base origin/main --producer-kind agent --producer-name <IMPLEMENTER> --producer-role implementer --run \"distrobox enter devbox -- bash scripts/gates/firmware-check.sh\" --output .github/control-plane/records/task_p4-hp-link/evidence-implementer.json",
+        "Validate evidence and handoff with node src/cli.js validate <file>. Check evidence_collected, within_scope, within_budget and no_open_escalation for in_progress to in_review. Neither record substitutes for verifier evidence."
+      ]
+    },
+    {
+      "id": "code",
+      "role": "reviewer",
+      "kind": "verify",
+      "depends_on": [
+        "handoff"
+      ],
+      "description": "A fresh read-only reviewer checks the exact integrated code commit against every criterion, the lock delta, the real target path and memory accounting. Explain any unexplained bytes or reject the change. Return a code review tied to that SHA."
+    },
+    {
+      "id": "security",
+      "role": "security_auditor",
+      "kind": "verify",
+      "depends_on": [
+        "handoff"
+      ],
+      "description": "A different fresh auditor independently reviews the same SHA, transitive supply chain, startup and exception paths, map, linked machine code and exclusions. Report reachable effects and uncertainty. Reject unexplained network, storage or peripheral code. Do not infer radio silence from the P4 application."
+    },
+    {
+      "id": "verify",
+      "role": "verifier",
+      "kind": "verify",
+      "depends_on": [
+        "code",
+        "security"
+      ],
+      "description": "After both reviews pass, a separate verifier reruns the checks from clean outputs at that same last code SHA. Use node src/cli.js evidence --task .github/control-plane/records/task_p4-hp-link/task.json --sha <CODE_SHA> --base origin/main --producer-kind agent --producer-name <VERIFIER> --producer-role verifier --run \"<check>\" for each check via repeated --run arguments from the root. Keep actual logs, digests and any gaps. Submit a separate verification review.",
+      "tests": [
+        "Repeat ac-1 through ac-7, including baseline comparison, target checks, map and negative controls. Translate firmware-relative commands into devbox invocations from the repository root for evidence.",
+        "npm test",
+        "npm run validate:examples",
+        "node src/cli.js policy check",
+        "git diff --check origin/main...<CODE_SHA>",
+        "git diff --check",
+        "git hash-object firmware/wallet-core/tests/data/unified_sighash.json",
+        "sha256sum firmware/wallet-core/tests/data/unified_sighash.json",
+        "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json"
+      ]
+    },
+    {
+      "id": "decision",
+      "role": "coordinator",
+      "kind": "document",
+      "depends_on": [
+        "verify"
+      ],
+      "description": "Return the acceptance results, evidence, failures and rollback to the owner. Validate all records under .github/control-plane/records/task_p4-hp-link/ and keep final records in records-only commits after the reviewed code. Check task status and node src/cli.js gate check --discover --base origin/main --head-sha <PR_HEAD> --pr <PR_NUMBER>. Fresh owner merge approval must name the actual PR head. No authority to merge or close #51."
+    }
+  ],
+  "assumptions": [
+    "Only a local planning packet is authorized. Future steps are conditional. Use the owner-selected provider and separate sessions and producers for planning, implementation, plan review, code review, security and verification. Record identity, session, observed model and family or unknown. No extra paid usage or automatic provider switch.",
+    "Target chip revision v3.2, 40 MHz crystal and 16 MB flash come from the recorded 2026-10-28 unit readout. The PCB revision is unknown. No pin, power, memory chip or bootloader compatibility is inferred. Keep the C6 attached, assume it can transmit and never access it. Recheck the actual PCB and silicon before any separately authorized hardware work.",
+    "esp-hal is the hardware abstraction library. Its 1.2.2 P4 entry requires v3.x hardware and Rust >=1.95.0. Use its rt feature with esp-riscv-rt 0.15.0 (clic-48, rtc-ram), riscv-rt 0.16.0 (single-hart), esp32p4 0.3.0 and esp-rom-sys 0.1.5. Do not start the second HP core or low-power core. A single startup path does not prove other processors are quiescent.",
+    "Depart deliberately from the upstream example. Omit esp_hal::init because it also changes clocks, watchdogs, protection, peripheral and interrupt state. Its minimum-revision check (default 300), core parking and protection setup cannot be claimed. Still audit pre-main effects. Before any future boot review the v3.2 watchdog timing change in AR2026-004 section 2 and actual clock configuration.",
+    "Use the ESP-IDF second-stage layout only as a link assumption. It would have to map flash, load initialized RAM including .data, set up the matching cache split and enter _start. No bootloader is built, selected for deployment or run. The example's esp_app_desc! would add esp-bootloader-esp-idf 0.6.0, whose esp32p4 feature pulls esp-storage 0.10.0 and esp-hal/unstable. Omit it. The ELF lacks the expected application descriptor and is unsuitable for the normal ESP-IDF packaging check. If required, stop for a new plan.",
+    "Local offline Cargo metadata experiment only. Two isolated p4-link resolutions agreed. Of the 120 registry entries, 114 cached archives matched the local index. Six Windows or Xtensa archives were absent. Other chip packages, including esp32c6, occur in the lock candidate but were absent from the active normal P4 tree. This does not permit a C6 dependency in the active target graph. The full workspace trial stopped at uncached bip32. No combined lock, build, boot or safety result exists.",
+    "Use the installed devbox for Rust and inspection. Rust 1.97.0 components, the target and GNU readelf 2.46.1 were listed. Default objdump reported no RISC-V target and no llvm-objdump or common cross-objdump was found on PATH. Establish a suitable existing disassembler or seek separate installation approval before sign-off."
+  ],
+  "open_questions": [
+    {
+      "question": "Does the owner accept an ELF-only milestone with no esp_hal::init or ESP-IDF descriptor, and the HAL's 256 KiB cache assumption solely for the link?",
+      "blocking": true
+    },
+    {
+      "question": "Does the owner accept the proposed esp-hal dependency set, including mandatory network, SDIO and USB interfaces, subject to proving no forbidden functionality is linked or used? If even inactive interfaces are unacceptable, replan the runtime choice.",
+      "blocking": true
+    },
+    {
+      "question": "Will the owner authorize obtaining the missing locked crates in devbox and, if no suitable RISC-V inspection tool exists, review a separate tool installation plan? No installation or spending is covered here.",
+      "blocking": true
+    }
+  ],
+  "verification_strategy": "Run root commands at the checkout root. Run Cargo and ELF tools from firmware/ inside devbox with reviewed inputs offline. Substitute real paths and SHAs in all evidence. Check baseline fixture hashes before the independent checker. Expect 166 matching vectors. No firmware execution, cargo run or device connection.\n\nDependency check (ac-1 to ac-3). Require exactly the existing 47 registry packages plus the application set below, sharing cfg-if 1.0.5. Compare source identities, checksum digest, package edges and resolved features separately. Reject any unreviewed change. Host build tools may use std. The active normal target may not. Reject host leakage, silent skip, lint exceptions, unsafe application code, allocator symbols and a changed wallet graph.\n\nELF check (ac-4). Inspect the fresh file, normally target/riscv32imafc-unknown-none-elf/release/p4-link. Confirm ELFCLASS32, little endian, ET_EXEC, EM_RISCV, RVC and single-float flags, compatible RV32IMAFC attributes and ILP32F ABI. No interpreter, dynamic dependencies, unresolved strong references or runtime relocations. Match e_entry to the unique defined _start inside file-backed executable PT_LOAD bytes and the map. Trace startup to main. Reject wrong or absent artifacts even if Cargo exits zero.\n\nMemory check (ac-5). Cross-check linkall.x, generated memory.x, esp32p4.x, hal-defaults.x and included sections with the map, section flags, virtual and load addresses, file and memory sizes. At ESP_HAL_CONFIG_L2_CACHE_SIZE=256KB reserve the first 0x40000 of 768 KiB L2. The literal linker expression yields RAM [0x4ff40000,0x4ffadfc0), 450496 bytes including stack. Use the expression over the rounded comment. Flash-mapped ROM is [0x40000020,0x40400000). Do not substitute the physical flash capacity. No PSRAM, reclaimed dram2 or application RTC/LP state. Account for .trap, .rwtext, .data, .bss, .noinit, .stack, .text, .rodata and padding. Count NOLOAD RAM once, flash separately. Report _stack_start minus _stack_end (at least 8192 bytes), guard and remaining space without treating stack reservation as free RAM. Reject incompatible cache settings or unaccounted regions.\n\nStartup check (ac-6). Correlate source, enabled features, generated scripts, map contributions, symbols and RISC-V disassembly (llvm-objdump -d --demangle <ELF> or verified equivalent). Trace _start, __pre_init, RTC reset checks and zeroing ranges, BSS initialization, _setup_interrupts, P4 cache invalidation, hal_main, guard setup, main, traps and panic. Check indirect handlers, ROM calls and register writes. Require empty persistent ranges and silent failure. Explain empty Wi-Fi section labels, register definitions and inactive interfaces separately from retained code. The esp32p4 feature brings embassy-net-driver 0.2.0, sdio 0.5.3 and USB dependencies. A string search cannot establish absence. Reject actual network stacks, C6 GPIO or bus control, storage writes, logging, wallet code and any unexplained reachable effect.\n\nStop on halt, unreadable live PR, missing authority, unverified target, tool or source, checksum or feature drift, failed check, unresolved security concern, unavailable review, scope change or exhausted budget. Preserve evidence. No weakened gate or silent fallback. Escalate scope expansion to the owner for a new reviewed plan. Allow at most two repair rounds and one independent adjudication for conflicts. Refresh checks and independent reviews after every code change. Any draft change invalidates its local review.",
+  "rollback_strategy": "Before integration, withdraw only this task's proposed member, lock delta and three new files. Preserve unrelated edits. After a commit, have the owner authorize an isolated revert of that implementation. Restore the original workspace and lock together, compare them to the recorded base and rerun the baseline gate. Keep review history and mark superseded results stale. No device or persistent application state needs reversal.",
+  "approvals_required": [
+    {
+      "approver": "reviewer",
+      "reason": "Independent review of the exact task and plan before seeking owner approval."
+    },
+    {
+      "approver": "human",
+      "reason": "High-risk plan and dependency selection require the owner's plan decision before implementation and a separate merge decision on the final head."
+    }
+  ],
+  "annotations": {
+    "model_family": "GPT",
+    "base_sha": "db29e009f4330aba43c67df049fa2f4db7f4f097",
+    "source_date": "2026-12-31 America/Detroit",
+    "repository": "cuddy-five/esp32p4 at base_sha. Firmware tree e225cb5a0f09f8aaa00beba45ae8eaddbaff559f. .review-domains.json blob 91f5e182c75deaed6af2e046e2f810b46ed5b985 matched GitHub main. Gate blob 5767cad510bedd31d8c86dd2dcc817c08f67a42a. Issue #51 updated 2026-12-31T18:08:12Z, Next task only.",
+    "references": "At base_sha, .github/skills/device-references/references/chip-esp32-p4.md blob 85d73b008d1030b4d1e6596e5aec6ba29d766398 and board-waveshare-esp32-p4-wifi6-touch-lcd-3.5.md blob 90fd5ab3dbe19034cd9549927122c50efa807528. Espressif AR2026-004 V1.0 2026-05-15. Board readout reference 01a18436153f7585a22af39eccd160e7. No new measurement.",
+    "issue_sources": "esp-rs/esp-hal c72d6805fce0764bbe97d1e97a47896c6d4744bf, esp-metadata/devices/esp32p4/soc.toml [device] and esp-bootloader-esp-idf/src/lib.rs lines 13-34. Reference only. Compare the released sources below.",
+    "compiler": "rust-lang/rust 1.97.0 compiler/rustc_target/src/spec/targets/riscv32imafc_unknown_none_elf.rs blob bf519fbe223a2f3fc59e8057ff9014eec8e0372c.",
+    "hal": "esp-rs/esp-hal 915465df59aee91b627fe538f0b442e56c7f4fc9 esp-hal 1.2.2 SHA-256 c9e3dfd511fed638fe41fdb4595f8c7f0cbb488d0f0cf2bbc063d76d805057cf. Cargo.toml.orig, README.md, esp_config.yml, src/lib.rs, src/soc/{mod.rs,esp32p4/mod.rs}, src/interrupt/riscv.rs, ld/{esp32p4,riscv,sections}/.",
+    "runtime": "esp-rs/esp-hal 160b10794227eb84805b8676fe188c1110801e9d esp-riscv-rt 0.15.0 Cargo.toml.orig and src/lib.rs SHA-256 of crate 626c6b1477224c46fb27919d53ac5bf4ef6f7f70344ee26a720373761aaef531. Same revision esp-hal-procmacros 0.23.0 src/unified_main.rs and esp-rom-sys 0.1.5. riscv-rt 0.16.0 src/lib.rs at 527f6e23946c090490f41dd9dda25c596ec58522 crate 3d07b9f3a0eff773fc4df11f44ada4fa302e529bff4b7fe7e6a4b98a65ce9174. esp32p4 0.3.0 at 1918b264dbe5e875bdadf3cb38d06db4c25c9468.",
+    "boot_reference": "Excluded from graph. esp-rs/esp-hal 63e97be553f435f29171f7ae5f37a41ad737a75a esp-bootloader-esp-idf 0.6.0 src/lib.rs and manifest, crate SHA-256 ba0e487f6843419bb085d871f6e860da1bb8c267ce1c5db1051b83882e943054. esp-storage 0.10.0 Cargo.toml.orig at same revision. espflash 4.6.0 c1fb39939c1b5880b2aec7f43063f19689d5b00a src/image_format/idf.rs selects resources/bootloaders/esp32p4-v3-bootloader.bin for 40 MHz and revision >=300. Cached binary SHA-256 885326ca47a121a2cefeb7d743f10a5f9cba929b81793853e3235ae727959d8b. Cache setting and actual boot compatibility unverified.",
+    "base_lock_sha256": "44b049d7b6e1a4a94682c88d2782103ac3571dfb31e9cad916cc9b1e5d42b85c",
+    "candidate_app_registry": "aligned@0.4.3 as-slice@0.2.1 bitfield@0.19.5 bitfield-macros@0.19.5 block-device-driver@0.2.0 bytemuck@1.25.2 byteorder@1.5.0 cfg-if@1.0.5 critical-section@1.2.0 darling@0.21.3 darling@0.24.1 darling_core@0.21.3 darling_core@0.24.1 darling_macro@0.21.3 darling_macro@0.24.1 delegate@0.13.5 document-features@0.2.12 embassy-futures@0.1.2 embassy-net-driver@0.2.0 embassy-sync@0.6.2 embassy-sync@0.7.2 embassy-sync@0.8.0 embassy-time@0.5.1 embassy-time-driver@0.2.2 embassy-usb-driver@0.2.2 embassy-usb-synopsys-otg@0.4.0 embedded-hal@0.2.7 embedded-hal@1.0.0 embedded-hal-async@1.0.0 embedded-io@0.6.1 embedded-io@0.7.1 embedded-io-async@0.6.1 embedded-io-async@0.7.0 enumset@1.1.15 enumset_derive@0.15.1 equivalent@1.0.3 esp-config@0.8.0 esp-hal@1.2.2 esp-hal-procmacros@0.23.0 esp-metadata-generated@0.5.3 esp-riscv-rt@0.15.0 esp-rom-sys@0.1.5 esp-sync@0.3.0 esp32@0.41.0 esp32c2@0.30.0 esp32c3@0.33.0 esp32c5@0.3.0 esp32c6@0.24.0 esp32c61@0.4.0 esp32h2@0.20.0 esp32p4@0.3.0 esp32s2@0.32.0 esp32s3@0.36.0 esp32s31@0.3.0 fnv@1.0.7 fugit@0.5.0 futures-core@0.3.34 futures-sink@0.3.34 futures-task@0.3.34 futures-util@0.3.34 gcd@2.3.0 hash32@0.3.1 hashbrown@0.17.1 heapless@0.8.0 heapless@0.9.3 heck@0.5.0 ident_case@1.0.1 indexmap@2.14.2 indoc@2.0.8 instability@0.3.14 itoa@1.0.18 litrs@1.0.1 memchr@2.8.3 nb@0.1.3 nb@1.1.0 object@0.37.3 paste@1.0.15 pin-project-lite@0.2.17 portable-atomic@1.15.0 proc-macro-crate@3.5.0 proc-macro2@1.0.107 quote@1.0.47 riscv@0.15.0 riscv-macros@0.3.0 riscv-pac@0.2.0 riscv-rt@0.16.0 riscv-rt-macros@0.6.1 riscv-target-parser@0.1.3 rustversion@1.0.23 ryu@1.0.23 sdio@0.5.3 serde@1.0.229 serde_core@1.0.229 serde_derive@1.0.229 serde_yaml@0.9.34+deprecated somni-expr@0.3.2 somni-parser@0.3.1 somni-template@0.3.2 stable_deref_trait@1.2.1 static_cell@2.1.1 strsim@0.11.1 strum@0.27.2 strum_macros@0.27.2 syn@2.0.119 syn@3.0.9 termcolor@1.4.1 toml_datetime@1.1.2+spec-1.1.0 toml_edit@0.25.17+spec-1.1.0 toml_parser@1.1.5+spec-1.1.0 unicode-ident@1.0.27 unsafe-libyaml@0.2.11 vcell@0.1.3 void@1.0.2 winapi-util@0.1.11 windows-link@0.2.1 windows-sys@0.61.2 winnow@1.0.4 xtensa-lx@0.13.0 xtensa-lx-rt@0.23.0 xtensa-lx-rt-proc-macros@0.5.0",
+    "checksum_method": "SHA-256 of bytewise-sorted UTF-8 lines 'name@version checksum' with one ASCII space and LF after each, once per distinct crates.io package. Exclude local packages. Validate the actual combined lock separately. The union is a prediction, not a Cargo-generated workspace lock.",
+    "candidate_app_registry_sha256": "7d12435807fe1dfa70690cfb9381e8ace60fec82bec6ac4d574bd9779634fbb9",
+    "predicted_combined_registry_sha256": "a0b5fb982c881bec9f6689d990d10c242d734661a945ba84e3f5ab6fb26bec13",
+    "fixture": "firmware/wallet-core/tests/data/README.md cites Bitcoin Knots a7c4617524c334f542484bfef3919b9f12573840. unified_sighash.json verified locally as blob 7f6c9685bf913cba28a334ff5b2bd1b447d44d56 SHA-256 5c5e95fc1ab8ef9ce6b3cb6e76b8c74a987d182ebd01d8e2b98b6d0fbb26f630.",
+    "revision": "Supersedes local draft 1 (plan SHA-256 8e87083b987632fe60f11a19ad673c9a91d86248ca33e8f2165040cad6d36bd6). Review identified missing implementer attribution and the need to explicitly check authenticated plan approval. Added both transitions, evidence and handoff. Filter metadata to the target."
+  },
+  "supersedes": "plan_p4-hp-link-1"
+}

@@ -1,0 +1,474 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_p4-hp-link-verify-d501745e",
+  "created_at": "2027-01-01T20:19:41.747Z",
+  "collected_at": "2027-01-01T20:19:41.747Z",
+  "producer": {
+    "kind": "agent",
+    "name": "grok-build/p4-link-verifier",
+    "role": "verifier",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link",
+    "parent_id": "handoff_p4-hp-link-impl-d501745e"
+  },
+  "task_id": "task_p4-hp-link",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4",
+      "default_branch": "main"
+    },
+    "sha": "d501745ef2edf80489c7086559bb59958595a680"
+  },
+  "checks": [
+    {
+      "name": "git diff --check origin/main...d501745ef2edf80489c7086559bb59958595a680",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "git diff --check",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "python3 /tmp/p4link58/verify/records.py # both reviews approve this SHA, five distinct producers, records valid",
+      "conclusion": "success",
+      "duration_seconds": 0.8,
+      "required": true
+    },
+    {
+      "name": "python3 /tmp/p4link58/verify/scope.py # ac-1 five files, safeguards unchanged",
+      "conclusion": "success",
+      "duration_seconds": 0.1,
+      "required": true
+    },
+    {
+      "name": "python3 /tmp/p4link58/verify/lock.py # ac-2 lock digest, 47 kept, 119 added, 160 archives hashed",
+      "conclusion": "success",
+      "duration_seconds": 3.8,
+      "required": true
+    },
+    {
+      "name": "bash /tmp/p4link58/verify/trees.sh # wallet-core dependency and feature trees equal base; p4-link target and host trees",
+      "conclusion": "success",
+      "duration_seconds": 1.5,
+      "required": true
+    },
+    {
+      "name": "bash /tmp/p4link58/verify/stale.sh # ac-3 base lock refused under --locked",
+      "conclusion": "success",
+      "duration_seconds": 0.6,
+      "required": true
+    },
+    {
+      "name": "bash /tmp/p4link58/verify/fixture.sh # git hash-object, sha256sum and unified_sighash_check.py, 166 vectors",
+      "conclusion": "success",
+      "duration_seconds": 0.2,
+      "required": true
+    },
+    {
+      "name": "bash /tmp/p4link58/verify/gate.sh # bash scripts/gates/firmware-check.sh, empty target directory, 57 tests",
+      "conclusion": "success",
+      "duration_seconds": 84.7,
+      "required": true
+    },
+    {
+      "name": "bash /tmp/p4link58/verify/clippy.sh # cargo clippy --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf -- -D warnings",
+      "conclusion": "success",
+      "duration_seconds": 37,
+      "required": true
+    },
+    {
+      "name": "bash /tmp/p4link58/verify/link.sh # cargo build --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf",
+      "conclusion": "success",
+      "duration_seconds": 42.3,
+      "required": true
+    },
+    {
+      "name": "bash /tmp/p4link58/verify/controls.sh # negative-control inputs, generated linker scripts",
+      "conclusion": "success",
+      "duration_seconds": 44,
+      "required": true
+    },
+    {
+      "name": "python3 /tmp/p4link58/verify/elf_check.py # ac-4, ac-5 ELF, map, memory, 11 negative controls",
+      "conclusion": "success",
+      "duration_seconds": 0.9,
+      "required": true
+    },
+    {
+      "name": "python3 /tmp/p4link58/verify/flow_check.py # ac-6 startup, traps, ROM calls, hardware addresses, linked crates",
+      "conclusion": "success",
+      "duration_seconds": 0.4,
+      "required": true
+    },
+    {
+      "name": "bash -o pipefail -c 'npm test 2>&1 | tee /tmp/p4link58/verify/logs-final/npm-test.log'",
+      "conclusion": "success",
+      "duration_seconds": 27.8,
+      "required": true
+    },
+    {
+      "name": "npm run validate:examples",
+      "conclusion": "success",
+      "duration_seconds": 1,
+      "required": true
+    },
+    {
+      "name": "node src/cli.js policy check",
+      "conclusion": "success",
+      "duration_seconds": 0.3,
+      "required": true
+    }
+  ],
+  "diff": {
+    "base_sha": "db29e009f4330aba43c67df049fa2f4db7f4f097",
+    "files_changed": 5,
+    "additions": 1303,
+    "deletions": 117,
+    "paths": [
+      "firmware/Cargo.lock",
+      "firmware/Cargo.toml",
+      "firmware/p4-link/Cargo.toml",
+      "firmware/p4-link/build.rs",
+      "firmware/p4-link/src/main.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "grok-build/p4-link-verifier"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "warn",
+      "details": "usd: unknown (not measured) of 0",
+      "evaluated_by": "grok-build/p4-link-verifier"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "pass",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Mapping is not proof of completed reviews.",
+      "evaluated_by": "grok-build/p4-link-verifier"
+    }
+  ],
+  "tests": {
+    "total": 57,
+    "passed": 57,
+    "failed": 0,
+    "skipped": 0,
+    "report": {
+      "name": "logs-final/gate.log",
+      "kind": "log",
+      "uri": "urn:sha256:4e08cdf6ccc44510be2429bebe6ec30ccbb76236e8fefb369130d1dea6eda6ee",
+      "size_bytes": 13639,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "4e08cdf6ccc44510be2429bebe6ec30ccbb76236e8fefb369130d1dea6eda6ee"
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "name": "link/riscv32imafc-unknown-none-elf/release/p4-link",
+      "kind": "other",
+      "uri": "urn:sha256:668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431",
+      "size_bytes": 135876,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431"
+      }
+    },
+    {
+      "name": "link/riscv32imafc-unknown-none-elf/release/build/p4-link-2506877cef688a02/out/p4-link.map",
+      "kind": "report",
+      "uri": "urn:sha256:3b038c571c359963133cf4fc86a57a7b285872e1d98cd1c573fe53c45e1f275b",
+      "size_bytes": 210114,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3b038c571c359963133cf4fc86a57a7b285872e1d98cd1c573fe53c45e1f275b"
+      }
+    },
+    {
+      "name": "logs-final/gate.log",
+      "kind": "log",
+      "uri": "urn:sha256:4e08cdf6ccc44510be2429bebe6ec30ccbb76236e8fefb369130d1dea6eda6ee",
+      "size_bytes": 13639,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "4e08cdf6ccc44510be2429bebe6ec30ccbb76236e8fefb369130d1dea6eda6ee"
+      }
+    },
+    {
+      "name": "logs-final/lint.log",
+      "kind": "log",
+      "uri": "urn:sha256:980a2b3eacbabad6c02573f31b04ea85b56cd1509138c197da47c4e693040bc4",
+      "size_bytes": 3457,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "980a2b3eacbabad6c02573f31b04ea85b56cd1509138c197da47c4e693040bc4"
+      }
+    },
+    {
+      "name": "logs-final/lint-control.log",
+      "kind": "log",
+      "uri": "urn:sha256:9038811458a5ce060f0c91d9012649103edd4805899be7eb20bbbb489e515892",
+      "size_bytes": 803,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "9038811458a5ce060f0c91d9012649103edd4805899be7eb20bbbb489e515892"
+      }
+    },
+    {
+      "name": "logs-final/link.jsonl",
+      "kind": "log",
+      "uri": "urn:sha256:4a7d7b9ab7c0b84aaaa79db4ad2f657104ba0001711bd83d0372fea80582916f",
+      "size_bytes": 140090,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "4a7d7b9ab7c0b84aaaa79db4ad2f657104ba0001711bd83d0372fea80582916f"
+      }
+    },
+    {
+      "name": "logs-final/link.log",
+      "kind": "log",
+      "uri": "urn:sha256:2c03a4fb755f265895b8b7556e5682105753e52eae3f2bcc1a75d4988f25e017",
+      "size_bytes": 3457,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "2c03a4fb755f265895b8b7556e5682105753e52eae3f2bcc1a75d4988f25e017"
+      }
+    },
+    {
+      "name": "logs-final/npm-test.log",
+      "kind": "log",
+      "uri": "urn:sha256:fa825d28116ddf5dc50302813d0b6cc89f7a4d044e8e55bd34b29bc1b6795232",
+      "size_bytes": 37007,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "fa825d28116ddf5dc50302813d0b6cc89f7a4d044e8e55bd34b29bc1b6795232"
+      }
+    },
+    {
+      "name": "logs-final/vectors.log",
+      "kind": "log",
+      "uri": "urn:sha256:05ee04098226dd0adf537626b93e614424d6c1bdf0b7d4f00559949ecc8c9475",
+      "size_bytes": 311,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "05ee04098226dd0adf537626b93e614424d6c1bdf0b7d4f00559949ecc8c9475"
+      }
+    },
+    {
+      "name": "logs-final/stale.log",
+      "kind": "log",
+      "uri": "urn:sha256:75fb131d74d0abec9b3ba465c44b2aa2882ffd1b2e8b5ffbc009072b5c2fd553",
+      "size_bytes": 251,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "75fb131d74d0abec9b3ba465c44b2aa2882ffd1b2e8b5ffbc009072b5c2fd553"
+      }
+    },
+    {
+      "name": "logs-final/elf-facts.json",
+      "kind": "report",
+      "uri": "urn:sha256:f3120f4d2fd581ecd6df01af0c629a71b9164b4b95ae19e2f4590b7874aa94c1",
+      "size_bytes": 1004,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f3120f4d2fd581ecd6df01af0c629a71b9164b4b95ae19e2f4590b7874aa94c1"
+      }
+    },
+    {
+      "name": "logs-final/flow-facts.json",
+      "kind": "report",
+      "uri": "urn:sha256:f58b3f52d8d22d3bce818ed763523ec02408eb0c4560e5f5247cd3532307267c",
+      "size_bytes": 11929,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "f58b3f52d8d22d3bce818ed763523ec02408eb0c4560e5f5247cd3532307267c"
+      }
+    },
+    {
+      "name": "logs-final/disasm.txt",
+      "kind": "report",
+      "uri": "urn:sha256:ea9ee0c4037530f11f386d4c7bfd9b4dc6247ab42c4771791c10abeee423d2f8",
+      "size_bytes": 110656,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "ea9ee0c4037530f11f386d4c7bfd9b4dc6247ab42c4771791c10abeee423d2f8"
+      }
+    },
+    {
+      "name": "env.sh",
+      "kind": "other",
+      "uri": "urn:sha256:8a7f1ee95e6d18cc2da9cd2230ce1876d38932b227b06bee617e7d4a58731f1e",
+      "size_bytes": 1133,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "8a7f1ee95e6d18cc2da9cd2230ce1876d38932b227b06bee617e7d4a58731f1e"
+      }
+    },
+    {
+      "name": "scope.py",
+      "kind": "other",
+      "uri": "urn:sha256:5f59f35957da0f7e866b4ea8f3ac0d81f8bdb9a8ac999faa851bf6f69b0be00f",
+      "size_bytes": 2525,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "5f59f35957da0f7e866b4ea8f3ac0d81f8bdb9a8ac999faa851bf6f69b0be00f"
+      }
+    },
+    {
+      "name": "lock.py",
+      "kind": "other",
+      "uri": "urn:sha256:b3d1691d4a7280a5a185bf4a1e847bd7ce2fd7a71dc9190dd3ec5af7c4ca67d3",
+      "size_bytes": 3445,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "b3d1691d4a7280a5a185bf4a1e847bd7ce2fd7a71dc9190dd3ec5af7c4ca67d3"
+      }
+    },
+    {
+      "name": "trees.sh",
+      "kind": "other",
+      "uri": "urn:sha256:28cb3ff3e5c77affcd6e45155dd325ffe64fceed255cb8c29f6442a94daa83dd",
+      "size_bytes": 3085,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "28cb3ff3e5c77affcd6e45155dd325ffe64fceed255cb8c29f6442a94daa83dd"
+      }
+    },
+    {
+      "name": "stale.sh",
+      "kind": "other",
+      "uri": "urn:sha256:a641d66550b3dfd3b48cba9e692e33f954f6921bcc4bba71a356387844847061",
+      "size_bytes": 1256,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a641d66550b3dfd3b48cba9e692e33f954f6921bcc4bba71a356387844847061"
+      }
+    },
+    {
+      "name": "fixture.sh",
+      "kind": "other",
+      "uri": "urn:sha256:a7f69f64ec1cadc1c10ff7b6919220a93fe3a8e9620547e4eda36d8877ef0fd2",
+      "size_bytes": 873,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a7f69f64ec1cadc1c10ff7b6919220a93fe3a8e9620547e4eda36d8877ef0fd2"
+      }
+    },
+    {
+      "name": "gate.sh",
+      "kind": "other",
+      "uri": "urn:sha256:0fee6b27cdabab998f6a4c15bb12cd5a1f2e6a3b78798c394dd46899c96ba198",
+      "size_bytes": 1177,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "0fee6b27cdabab998f6a4c15bb12cd5a1f2e6a3b78798c394dd46899c96ba198"
+      }
+    },
+    {
+      "name": "clippy.sh",
+      "kind": "other",
+      "uri": "urn:sha256:15db9bf20e3843bcd29b8d7890866a1e1c8c0d1cfb1346faa7477e2c62055b49",
+      "size_bytes": 1105,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "15db9bf20e3843bcd29b8d7890866a1e1c8c0d1cfb1346faa7477e2c62055b49"
+      }
+    },
+    {
+      "name": "link.sh",
+      "kind": "other",
+      "uri": "urn:sha256:6b2df3b5394f24b365bb49ff9113cc85c52973960be7c298494275e4efe62790",
+      "size_bytes": 1334,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "6b2df3b5394f24b365bb49ff9113cc85c52973960be7c298494275e4efe62790"
+      }
+    },
+    {
+      "name": "controls.sh",
+      "kind": "other",
+      "uri": "urn:sha256:c82d1b40ce8c0d530ce9a5e11a3cb06a2bb1652d120a4010d8f7a00d5a75b549",
+      "size_bytes": 2659,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "c82d1b40ce8c0d530ce9a5e11a3cb06a2bb1652d120a4010d8f7a00d5a75b549"
+      }
+    },
+    {
+      "name": "elf_check.py",
+      "kind": "other",
+      "uri": "urn:sha256:27029a13488d3b704c4e044c95459424e4f54bb9fb16312ee62dd7c99010feb0",
+      "size_bytes": 14030,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "27029a13488d3b704c4e044c95459424e4f54bb9fb16312ee62dd7c99010feb0"
+      }
+    },
+    {
+      "name": "flow_check.py",
+      "kind": "other",
+      "uri": "urn:sha256:8bff8a628afe29fd3de72b789b4eadc7fa404cf0667ad98426094f9e5533521b",
+      "size_bytes": 14263,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "8bff8a628afe29fd3de72b789b4eadc7fa404cf0667ad98426094f9e5533521b"
+      }
+    },
+    {
+      "name": "records.py",
+      "kind": "other",
+      "uri": "urn:sha256:49465ead67614b988c21aa7e01afebbc852b0dd89c16464acfbafc250e4532c4",
+      "size_bytes": 1489,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "49465ead67614b988c21aa7e01afebbc852b0dd89c16464acfbafc250e4532c4"
+      }
+    },
+    {
+      "name": "run-evidence.sh",
+      "kind": "other",
+      "uri": "urn:sha256:c083c33016b5e0483bceda3d3ce5f0aad93304bb7fadf52ac671df415924490a",
+      "size_bytes": 2574,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "c083c33016b5e0483bceda3d3ce5f0aad93304bb7fadf52ac671df415924490a"
+      }
+    }
+  ],
+  "annotations": {
+    "plan_id": "plan_p4-hp-link-2",
+    "collection": "The evidence CLI ran all 17 checks once and recorded their results. Afterwards I filled in id, trace, tests, artifacts and annotations by script. Checks, diff, policy results and timestamps are as recorded. Text after # in a check name is a shell comment that describes it.",
+    "environment": "Already inside the devbox container, where no distrobox command exists, so the plan's distrobox prefix was omitted. rustc 1.97.0 (2d8144b78), GNU readelf 2.46.1, Python 3.14.8, Node 24.21.0, libLLVM-22 through ctypes. RUSTUP_AUTO_INSTALL=0 and CARGO_NET_OFFLINE=true. No ESP_* variable (including ESP_HAL_CONFIG_*), RUSTFLAGS, RUSTC* or CARGO_PROFILE_* variable was set; each shell check fails if one is.",
+    "build_location": "A first exploratory link stopped with \"Disk quota exceeded (os error 122)\" because the /tmp user quota was full. That is an environment failure and is not counted as a check. The coordinating agent then allowed /var/tmp/p4link58-verify/ for build directories, temporary files and disposable copies. The gate, Clippy, link and control builds each started in a new, empty directory there.",
+    "rehearsal": "The scripts were rehearsed in separate directories before the recorded run. Nine faults in my own scripts were corrected: merged host/target features read from cargo metadata, Cargo printing Compiling where I expected Checking, an arbitrary symbol-count threshold, a symbol-set rule that ignored constants the linker leaves out of its map, interrupt tables read as code, a main/hal_main name match, and three expectations in the startup trace (empty LP RAM zero loops, a bit-count constant, trap slot 0) replaced by explicit proofs. No check was removed.",
+    "elf_sha256": "668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431",
+    "map_sha256": "3b038c571c359963133cf4fc86a57a7b285872e1d98cd1c573fe53c45e1f275b",
+    "elf_match": "The gate build and the explicit link gave identical ELF bytes, equal to the SHA-256 in the implementer's evidence. Their maps are identical after replacing the output directory. The map hash differs from other runs because the map contains build paths.",
+    "lock_sha256": "ac45440c63651119c0d203f97e4549896c0a973ae2bdd79f7882d3e2a7181335",
+    "normalized_registry_sha256": "a0b5fb982c881bec9f6689d990d10c242d734661a945ba84e3f5ab6fb26bec13",
+    "dependencies": "47 base packages kept with the same checksums and edges, 119 added, 166 in total, all from crates.io. 160 cached archives match the lock, and 25,193 unpacked files match their archives. Six Windows or Xtensa archives are absent and could not be hashed. wallet-core trees equal base: P4 208 lines, host 218, all targets 220. 55 crates are active on the P4 with no std or alloc feature. The p4-link host tree contains only p4-link.",
+    "fixture": "blob 7f6c9685bf913cba28a334ff5b2bd1b447d44d56, SHA-256 5c5e95fc1ab8ef9ce6b3cb6e76b8c74a987d182ebd01d8e2b98b6d0fbb26f630, both equal to the plan. 166 of 166 vectors reproduced.",
+    "test_totals": "tests counts the 57 Rust tests in the recorded gate log. Separately npm test passed 436 of 436.",
+    "elf": "ELF32 little-endian EXEC RISC-V, flags 0x3, rv32imafc. No interpreter, dynamic section, relocations or undefined symbols. Entry 0x40001d78 is the only _start, in a file-backed executable segment. 961 symbol addresses match the map.",
+    "memory": "17 allocated sections, 5 load segments, no overlap. Flash 0x40000020-0x40004cf6 is 19,670 bytes: 6,672 constants, 40 gap, 12,958 code. RAM 0x4ff40000-0x4ffadfc0 is 450,496 bytes: 2,764 trap, 352 RAM code, 376 data, 447,004 stack. Padding inside sections: 130, 2, 0, 11 and 2 bytes for trap, RAM code, data, constants and code. Reserved L2 cache 262,144 bytes. Guard 0x4ff40de0. BSS, noinit, RTC and persistent sections are empty.",
+    "negative_controls": "11 rejected, each for the expected reason: wallet-core .rlib, host binary, missing map, missing ELF, map of the gate build, map of a dev-profile build, zero entry, double-float flags, wrong machine, a segment in external RAM and overlapping segments. Clippy also rejected a disposable copy with a planted unwrap and unused function.",
+    "startup": "4,973 instructions decoded, none undecoded. Startup traced to main. main and panic are two-instruction loops. ROM call targets: rtc_get_reset_reason, Cache_Invalidate_Addr, memcpy. Resolved hardware addresses fall in the interrupt matrix (0x500d6000 block) and the core interrupt controller (0x20800000, 0x20801000). 128 external interrupt slots: 104 default handler, 24 empty. Loaded bytes come only from core, esp32p4, esp_hal, esp_riscv_rt, riscv_rt and p4_link.",
+    "limits": "No board, boot, peak stack or radio test. ROM code was not examined. Address tracing follows constants within a function, so computed addresses can escape it. I did not rebuild with a different ESP_HAL_CONFIG value, build for another target, rerun the advisory scan, or read the dependencies' build scripts.",
+    "online_checks": "Read-only: PR 58, its comments, reviews and checks, and the crates.io index, which lists serde, serde_core and serde_derive 1.0.229 and pin-project-lite 0.2.17 as yanked.",
+    "repository_writes": "None observed: no file outside .git was newer than a marker set before the recorded run.",
+    "model_basis": "Model name taken from session context and not independently confirmed."
+  }
+}

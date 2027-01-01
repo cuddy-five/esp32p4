@@ -1,0 +1,18 @@
+[package]
+name = "p4-link"
+version = "0.0.0"
+description = "Build-only link check for the ESP32-P4 high-performance core."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "p4-link"
+path = "src/main.rs"
+
+[target.riscv32imafc-unknown-none-elf.dependencies]
+esp-hal = { version = "=1.2.2", default-features = false, features = ["esp32p4", "rt", "exception-handler"] }
+
+[lints]
+workspace = true
