@@ -28,6 +28,23 @@ test('agents declare required budgets and scopes', () => {
   }
 });
 
+test('new profile entries retain their required scopes and forbidden paths', () => {
+  for (const id of ['coordinator', 'rust_coder', 'custom_agent_foundry']) {
+    const agent = registry.lookupAgent(id);
+    for (const forbidden of ['.env*', '**/node_modules/**', '**/.git/**']) {
+      assert.ok(agent.scope.forbidden_paths.includes(forbidden), `${id} must forbid ${forbidden}`);
+    }
+    assert.match(agent.description, /^Choose .*Not for /);
+  }
+  const rust = registry.lookupAgent('rust_coder');
+  for (const allowed of ['firmware/**', 'experiments/**', 'docs/runbooks/**']) {
+    assert.ok(rust.scope.allowed_paths.includes(allowed), `rust_coder must cover ${allowed}`);
+  }
+  for (const skill of registry.loadRegistry('skills').skills) {
+    assert.match(skill.description, /^Choose .*Not for /, skill.id);
+  }
+});
+
 test('workflows cover state-machine.yaml states and define no lifecycle of their own', () => {
   const { doc } = loadStateMachine();
   const canonical = new Set(Object.keys(doc.states));

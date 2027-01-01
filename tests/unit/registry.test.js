@@ -32,6 +32,13 @@ test('Registry - Schema validation rejects malformed data', async () => {
   );
 });
 
+test('Registry - only Auto is accepted for agent and skill models', () => {
+  const agent = registry.lookupAgent('planner');
+  const skill = registry.lookupSkill('code-review');
+  assert.throws(() => registry.validateRegistry({ schema_version: 1, agents: [{ ...agent, model: 'kimi-k3' }] }, 'agents'), /Schema validation failed/);
+  assert.throws(() => registry.validateRegistry({ schema_version: 1, skills: [{ ...skill, models: ['auto', 'kimi-k3'] }] }, 'skills'), /Schema validation failed/);
+});
+
 test('Registry - Invalid registry type throws error', async () => {
   assert.throws(
     () => registry.loadRegistry('invalid'),
@@ -70,8 +77,8 @@ test('Registry - Lookup missing workflow throws error', async () => {
 });
 
 test('Registry - Lookup skill by name', async () => {
-  const skill = registry.lookupSkill('code-reviewer');
-  assert.strictEqual(skill.id, 'code-reviewer', 'found code-reviewer skill');
+  const skill = registry.lookupSkill('code-review');
+  assert.strictEqual(skill.id, 'code-review', 'found code-review skill');
   assert.strictEqual(skill.name, 'Code Reviewer', 'code-reviewer has correct name');
 });
 
@@ -141,7 +148,7 @@ test("Registry - a registry without its own array or with duplicate ids is rejec
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-registry-"));
   fs.writeFileSync(path.join(dir, ".skills.registry.json"), JSON.stringify({ schema_version: 1 }));
   assert.throws(() => new Registry({ rootDir: dir }).lookupSkill("x"), /must contain a "skills" array/);
-  const agent = { id: "a", name: "A", description: "d", model: "kimi-k3", budget: { max_ai_credits: 100, max_tokens_per_request: 1000, max_concurrent_tasks: 1 }, scope: { allowed_paths: [], forbidden_paths: [] }, enabled: true };
+  const agent = { id: "a", name: "A", description: "d", model: "auto", budget: { max_ai_credits: 100, max_tokens_per_request: 1000, max_concurrent_tasks: 1 }, scope: { allowed_paths: [], forbidden_paths: [] }, enabled: true };
   fs.writeFileSync(path.join(dir, ".agents.registry.json"), JSON.stringify({ schema_version: 1, agents: [agent, agent] }));
   assert.throws(() => new Registry({ rootDir: dir }).listAgents(), /Duplicate agents id: a/);
 });

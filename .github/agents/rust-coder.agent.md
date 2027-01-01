@@ -4,7 +4,6 @@ description: 'Rust, Bitcoin and ESP32 specialist for researching and implementin
 argument-hint: 'Describe the Rust or wallet question and any verified requirements'
 model: auto
 reasoningEffort: high
-infer: true
 skills: [rust-patterns, rust-testing, device-references]
 tools: ['read', 'search', 'edit', 'execute', 'web', 'lsp', 'github/*', 'context7/*', 'todo',
   'notebooklm/notebook_list', 'notebooklm/notebook_get', 'notebooklm/notebook_describe', 'notebooklm/source_describe', 'notebooklm/source_get_content', 'notebooklm/notebook_query', 'notebooklm/notebook_query_start', 'notebooklm/notebook_query_status', 'notebooklm/cross_notebook_query']
