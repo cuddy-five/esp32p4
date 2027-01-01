@@ -1,0 +1,116 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_p4-hp-link-verification-d501745e",
+  "created_at": "2027-01-01T20:20:55Z",
+  "producer": {
+    "kind": "agent",
+    "role": "verifier",
+    "name": "grok-build/p4-link-verifier",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link",
+    "parent_id": "evidence_p4-hp-link-verify-d501745e"
+  },
+  "task_id": "task_p4-hp-link",
+  "plan_id": "plan_p4-hp-link-2",
+  "evidence_id": "evidence_p4-hp-link-verify-d501745e",
+  "subject": {
+    "sha": "d501745ef2edf80489c7086559bb59958595a680"
+  },
+  "review_kind": "verification",
+  "verdict": "approve_with_comments",
+  "summary": "I re-ran the plan's verification step on d501745e from empty build directories. All 17 recorded checks passed, including the unchanged firmware gate (57 tests), target Clippy, the explicit locked link, 436 Node tests and 166 of 166 reference vectors. The executable has SHA-256 668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431 in both my builds, the same as the implementer's. My own ELF, memory and startup checks agree with the plan, and 11 deliberately wrong inputs were rejected. Four comments, none blocking. The owner's merge decision at the final PR head is pending.",
+  "findings": [
+    {
+      "id": "v1",
+      "severity": "low",
+      "category": "dependency",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "message": "Confirmed the security finding on withdrawn packages. On 2027-01-01 the live crates.io index marked serde, serde_core and serde_derive 1.0.229 and pin-project-lite 0.2.17 as yanked. The implementer's records do not mention this. Locked builds still work and the checksums match. None of the four contributes bytes to the executable.",
+      "suggestion": "Move to releases that are not yanked in a separately reviewed dependency change before this code is used on a board."
+    },
+    {
+      "id": "v2",
+      "severity": "low",
+      "category": "maintainability",
+      "blocking": false,
+      "path": "firmware/p4-link/Cargo.toml",
+      "line": 15,
+      "message": "The verified memory layout holds only when no ESP_HAL_CONFIG_* variable is set. Nothing in the crate or the gate enforces that; my scripts had to. Both earlier reviews report that one such variable moved the start of RAM while the locked build still passed. I did not repeat that experiment.",
+      "suggestion": "Before any image is flashed, pin the HAL settings in reviewed configuration and make the gate reject unexpected ESP_* variables."
+    },
+    {
+      "id": "v3",
+      "severity": "info",
+      "category": "documentation",
+      "blocking": false,
+      "message": "The description of PR 58 is out of date. It says only the planning records are present, that the combined lock has yet to be generated, and that the PR should stay unmerged while implementation is pending.",
+      "suggestion": "Update the description before asking the owner for the merge decision."
+    },
+    {
+      "id": "v4",
+      "severity": "info",
+      "category": "policy",
+      "blocking": false,
+      "message": "The code reviewer, security auditor and verifier have separate names, and each record reports the same model, Claude Opus 5.6. Repository rules allow this, but the three may share blind spots. The implementer, planner and plan reviewer report a different model family."
+    }
+  ],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Scope and preserved safeguards",
+      "satisfied": true,
+      "notes": "Outside this task's records the diff is exactly the five allowed files. In firmware/Cargo.toml only the member list changed. Workspace lints, overflow checks, abort on panic, toolchain, clippy.toml and scripts are unchanged. wallet-core dependency and feature trees equal base for the P4, the host and all targets. No unsafe code, suppressed lint, or file, process or network API use was found by pattern search in main.rs or build.rs, and I read both files."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Reviewed dependency set only",
+      "satisfied": true,
+      "notes": "Lock SHA-256 ac45440c...1335. 47 base packages kept with the same checksums and edges; 119 added; both plan digests recomputed and equal. 160 archives hashed and their unpacked files compared; six absent archives could not be hashed and were not needed. 55 crates active on the P4, none with a std or alloc feature, no wallet-core, storage crate or other chip. Host tree is p4-link alone. Advisories and build-script contents were covered by the two reviews and I did not repeat that reading. Yanks are in v1."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Clean locked build, lint, tests, vectors and stale lock",
+      "satisfied": true,
+      "notes": "From empty directories: firmware gate exit 0 with 57 passed, 0 failed, 0 ignored; target Clippy exit 0; explicit locked release link exit 0; 166 of 166 vectors; fixture hashes equal the plan. The base lock was refused under --locked by cargo metadata and cargo build, both exit 101 for the lock itself, and the file stayed unchanged. The subject lock was accepted in the same copy. Clippy rejected a copy with planted faults."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Matching ELF and map, format, entry, negative controls",
+      "satisfied": true,
+      "notes": "ELF SHA-256 668e6960...8431, map 3b038c57...275b. Static little-endian ELF32 RISC-V, compressed instructions, single-float ABI, no dynamic parts, relocations or undefined symbols. Entry 0x40001d78 is the unique _start in a file-backed executable segment and traces to main. 961 symbol addresses match the map. Library, host program, missing map, maps from two other builds and five altered ELFs were all rejected for the expected reasons."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Every allocated byte accounted for",
+      "satisfied": true,
+      "notes": "17 sections in 5 non-overlapping segments, all equal to the map. Flash 19,670 bytes (6,672 constants, 40 gap, 12,958 code). RAM 450,496 bytes (2,764 trap, 352 RAM code, 376 data, 447,004 stack), which fills the region exactly. All padding is smaller than the required alignment. 262,144 bytes are reserved for cache. Stack 0x4ff40da4 to 0x4ffadfc0, guard 0x4ff40de0. No retained state or external RAM. Peak stack use is not measured. The layout depends on the setting in v2."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Startup, interrupt, exception, idle and panic paths",
+      "satisfied": true,
+      "notes": "All 4,973 instructions decoded. Traced _start, __pre_init, _setup_interrupts, hal_main and main. Two zero-fill loops aim at low-power RAM but are skipped because their ranges are empty. ROM calls are reset reason, cache invalidation and memcpy. Resolved hardware addresses are only interrupt routing and the core interrupt controller. Trap slots 1 to 47 go to their own entry; slot 0 is empty, as in the HAL source. 104 external slots go to the default handler and 24 are empty. Names such as USB_DEVICE and SDIO_HOST are labels on that handler. No wallet, network, storage, logging, display, camera or second-core start code was found. Tracing cannot follow every computed address. Boot and radio isolation are not shown."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "Process steps due by verification; owner merge decision pending",
+      "satisfied": true,
+      "notes": "MET: independent plan review (review_p4-hp-link-plan-2, approve), whose recorded plan and task hashes still match. MET: the owner's unedited comment 8286477306 by cuddy-five at 2027-01-01T17:15:26Z approves this task and plan, before the code commit at 18:02:21Z. MET: code review and security audit, by different producers, both approve_with_comments on this exact SHA with no blocking finding. MET by this record: fresh verifier evidence and review on the same SHA. PENDING: the owner's publication and merge decision at the final PR head. \"Satisfied\" covers only the parts marked MET. The live task-gate check was failing when I looked, because these records were not committed."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "confidence": 0.94,
+  "overseer_note": "The change does what the approved plan says, and I found nothing that should block it. Merging is still your decision.\n\nI rebuilt the program from empty folders instead of trusting earlier results. Both of my builds produced exactly the same file as the implementer's. All 57 firmware tests, 436 project tests and 166 reference signature examples passed.\n\nI also wrote my own checks of the finished program. It is the right kind of file for the board's main processor. Every byte of memory it reserves is explained. It starts, sets up interrupt handling, then loops silently. I found no wallet, network, storage or logging code in it. To make sure my checks can fail, I gave them 11 wrong inputs, such as a library and a memory map from another build. All were rejected.\n\nFour things to know, none blocking:\n1. Four of the added packages have been withdrawn by their publishers. They still build correctly and none of their code is in the finished program, but they should be updated before anything runs on a board.\n2. A setting on the build computer can change the memory layout without any warning. I made sure it was not set. It should be locked down before flashing.\n3. The pull request description still says the work has not been done. Please have it updated before you decide.\n4. The code reviewer, security auditor and I all report the same AI model, so we could share blind spots.\n\nMy first build attempt failed because temporary storage was full. That was a problem with this computer, not the change. I used a disk folder instead and started again.\n\nWhat this does not show: that the program starts on the real board, how much memory it uses while running, or that the radio chip stays quiet. Nothing ran on hardware.\n\nNext: the review and evidence records need to be committed, without code changes. Your merge approval must then name the pull request's final commit.",
+  "annotations": {
+    "model_basis": "Model name taken from session context and not independently confirmed.",
+    "evidence_file": "evidence-verification-d501745e.json",
+    "pr_state": "PR 58 open at head aa43dfdcec9d0728cf9089ce91664339a4df21f6, which adds only task records after the subject commit. No halt found at the start of this session."
+  }
+}
