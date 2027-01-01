@@ -6,6 +6,10 @@
 #[cfg(all(target_os = "none", not(p4_link)))]
 compile_error!("p4-link requires riscv32imafc-unknown-none-elf");
 
+// Linked only for its memory layout script, linkall.x. No descriptor is emitted.
+#[cfg(p4_link)]
+use esp_bootloader_esp_idf as _;
+
 #[cfg(p4_link)]
 #[esp_hal::main]
 fn main() -> ! {

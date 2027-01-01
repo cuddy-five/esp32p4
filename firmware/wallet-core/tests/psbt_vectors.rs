@@ -41,7 +41,7 @@ fn decode_base64(text: &str) -> Option<Vec<u8>> {
     if !text.len().is_multiple_of(4) {
         return None;
     }
-    for (i, group) in text.as_bytes().chunks_exact(4).enumerate() {
+    for (i, group) in text.as_bytes().as_chunks::<4>().0.iter().enumerate() {
         let last = i + 1 == text.len() / 4;
         let a = value(group[0])?;
         let b = value(group[1])?;
@@ -126,7 +126,7 @@ fn invalid_knots_vectors_are_refused() {
     // Each nested array is [payload, diagnostic]. Only the first element is data.
     let with_msg = json_string_array("invalid_with_msg");
     assert_eq!(with_msg.len(), 4);
-    for pair in with_msg.chunks_exact(2) {
+    for pair in with_msg.as_chunks::<2>().0 {
         let raw = decode_base64(&pair[0]).expect("invalid_with_msg payload");
         assert!(check(&raw).is_err(), "accepted invalid vector: {}", pair[1]);
         check_prefixes(&raw);
