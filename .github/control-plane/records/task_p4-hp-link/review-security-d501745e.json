@@ -1,0 +1,155 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_p4-hp-link-security-d501745e",
+  "created_at": "2027-01-01T20:03:46.000Z",
+  "producer": {
+    "kind": "agent",
+    "role": "security_auditor",
+    "name": "grok-build/p4-link-security-auditor",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link",
+    "parent_id": "handoff_p4-hp-link-impl-d501745e"
+  },
+  "task_id": "task_p4-hp-link",
+  "plan_id": "plan_p4-hp-link-2",
+  "evidence_id": "evidence_p4-hp-link-impl-d501745e",
+  "subject": {
+    "sha": "d501745ef2edf80489c7086559bb59958595a680"
+  },
+  "annotations": {
+    "model_basis": "The model name comes from the session context and was not independently verified.",
+    "not_checked": "No board run, boot, electrical radio isolation or peak stack measurement. No system-call trace, because strace is absent. Six archives were unavailable. Procedural macros and the portable-atomic main build script were not read in full. The address scan cannot prove the destination of every computed call; stored pointers were scanned separately.",
+    "build_script_tests": "p4-link build.rs rejected relative, multi-line, non-UTF-8 and missing OUT_DIR values, and a missing TARGET. A near-match TARGET enabled nothing. Spaces and commas in OUT_DIR stayed inside one linker argument. Forcing --cfg p4_link on the host failed to compile."
+  },
+  "review_kind": "security",
+  "verdict": "approve_with_comments",
+  "summary": "No blocking security defect was found in the exact subject commit. The dependency delta comes from crates.io and matches its recorded checksums where archives were available. An independent offline build reproduced the executable, and disassembly found no linked radio, SDIO, USB, storage, eFuse, logging, allocator or wallet code. Three low findings cover yanked packages missing from the records, unsound heapless versions that are not linked, and build-environment variables that can change the executable despite a fixed lock. Four informational findings cover unmaintained build packages, six unchecked archives, a CI checkout credential and approval wording. Code review, verification and the owner's merge decision remain pending.",
+  "findings": [
+    {
+      "id": "yanked-locked-packages",
+      "severity": "low",
+      "category": "dependency",
+      "message": "Four locked packages have been withdrawn (yanked) on crates.io, and the implementer handoff and evidence do not say so. serde, serde_core and serde_derive 1.0.229 were yanked on 2026-12-08; 1.0.230 is available. They run on the build computer through esp-config. I found no RustSec entry or maintainer statement giving a security reason. pin-project-lite 0.2.17 was yanked on 2026-12-02; release 0.2.19 fixes soundness bugs (https://github.com/taiki-e/pin-project-lite/issues/100). It arrives through futures-util, embassy-sync 0.6.2 and esp-sync, and contributes nothing to the linked map. I searched futures-util for the affected PinnedDrop use and found none. The local index entries date from 2026-10-27, so an offline check could not reveal the yanks. Locked builds still work and all checksums match.",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "line": 1065,
+      "suggestion": "In a separately reviewed dependency change, move to non-yanked releases before this dependency tree supports firmware that will run on a board. Check yank status online whenever a lock is approved. Do not alter this approved lock without fresh review."
+    },
+    {
+      "id": "heapless-advisories",
+      "severity": "low",
+      "category": "dependency",
+      "message": "heapless 0.8.0 and 0.9.3 match RUSTSEC-2026-0574 through RUSTSEC-2026-0582, all classed as unsound and patched in 0.9.4. I checked all 166 packages against RustSec commit 2323c63f77d303c73888f7f2304ea09b988dc4b0. Both versions compile as dependencies of embassy-sync. Neither contributes code or data to my linked map, so the affected code is absent from this executable. That result does not carry over to a later program that uses embassy queues or channels.",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "line": 897,
+      "suggestion": "Recheck the map for every later P4 program. Require patched versions, or a written reachability analysis, before any heapless code is linked.",
+      "cwe": "CWE-1395"
+    },
+    {
+      "id": "ambient-hal-config",
+      "severity": "low",
+      "category": "security",
+      "message": "The approved commit and lock do not fully determine the executable. esp-hal 1.2.2 accepts ESP_HAL_CONFIG_* environment variables at build time, including unstable options. I built the same commit with --locked and only ESP_HAL_CONFIG_L2_CACHE_SIZE=128KB added. The build succeeded, the start of RAM moved from 0x4ff40000 to 0x4ff20000 and the hash changed from 668e6960... to 0e839784.... The gate neither clears nor records these variables. A wrong memory split could make a later image use memory that the processor cache owns. Exploiting this needs control of the build environment, and nothing runs today. My normal build had no ESP_ variables and matched the implementer's hash.",
+      "blocking": false,
+      "path": "firmware/p4-link/Cargo.toml",
+      "line": 15,
+      "suggestion": "Before any image is flashed, pin the intended esp-hal settings in reviewed configuration and make the gate reject unexpected ESP_* variables. Record the effective settings with the executable hash. Those files are outside this task's allowed paths.",
+      "cwe": "CWE-15"
+    },
+    {
+      "id": "unmaintained-build-crates",
+      "severity": "info",
+      "category": "dependency",
+      "message": "RustSec lists paste 1.0.15 (RUSTSEC-2024-0436) and unsafe-libyaml 0.2.11 (RUSTSEC-2024-0449) as unmaintained. serde_yaml 0.9.34 is labelled deprecated by its own version, and I found no applicable RustSec entry for it. These packages are used at build time. In this build unsafe-libyaml parses the configuration file packaged with esp-hal, whose contents match the checksummed archive, rather than outside input.",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "line": 1473,
+      "suggestion": "Track upstream esp-hal and esp-config releases that replace them.",
+      "cwe": "CWE-1104"
+    },
+    {
+      "id": "six-archives-unchecked",
+      "severity": "info",
+      "category": "dependency",
+      "message": "Six locked archives are absent from the local cache, so I could not hash or read them: winapi-util 0.1.11, windows-link 0.2.1, windows-sys 0.61.2, xtensa-lx 0.13.0, xtensa-lx-rt 0.23.0 and xtensa-lx-rt-proc-macros 0.5.0. Their lock checksums match the local index and live crates.io. They were not needed by the Linux host build or the P4 build, both of which passed offline.",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "line": 1521,
+      "suggestion": "Hash and review these archives before building on Windows or for an Xtensa chip."
+    },
+    {
+      "id": "ci-build-code-credential",
+      "severity": "info",
+      "category": "security",
+      "message": "The CI firmware job now runs 21 registry build scripts and 14 procedural macro packages from third parties. Its checkout step does not set persist-credentials: false. The workflow limits its permission to contents: read, and I found no network or credential access in the build-time code. The exposure is therefore a read permission available to code that does not need it. The workflow is unchanged by this PR and outside its scope.",
+      "blocking": false,
+      "path": ".github/workflows/ci.yml",
+      "line": 103,
+      "suggestion": "In a separate workflow change, set persist-credentials: false for the firmware job checkout.",
+      "cwe": "CWE-522"
+    },
+    {
+      "id": "approval-wording",
+      "severity": "info",
+      "category": "documentation",
+      "message": "The evidence says owner plan approval passed at the code SHA. The owner's comment is dated 2027-01-01T17:15:26Z, when the PR head was 78331a3, before the code commit d501745 existed at 18:02:21Z. Policy ties plan approval to the task and plan, so the approval is valid for its purpose. It is not approval of this code or of a merge. Saved baseline files also begin about 51 seconds before the approval; dependency resolution and p4-link files follow it.",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_p4-hp-link/evidence-implementer.json",
+      "line": 257,
+      "suggestion": "Say that the owner approved plan_p4-hp-link-2 before the code commit, and keep merge approval pending at the final head."
+    }
+  ],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Scope and preserved safeguards",
+      "satisfied": true,
+      "notes": "The base-to-subject diff has the five allowed code files and three task records. wallet-core, toolchain, gate and workflow files are unchanged. All 47 existing registry packages keep their versions, sources, checksums and dependency lists. The application and its build script contain no unsafe code or suppressed checks. The workspace still forbids unsafe code and keeps overflow checks and abort on panic."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Dependency set and build-time code",
+      "satisfied": true,
+      "notes": "119 packages were added, for 166 in total, all from crates.io. All 166 checksums match the local index, all 119 additions match live crates.io, 160 archives match by hash and 24,716 unpacked files match their archives. Six archives were absent. The combined digest matches the plan. I read the 21 registry build scripts, except that portable-atomic's main build.rs was searched for side effects rather than read in full; its version.rs was read. The 14 macro packages were pattern-scanned and two partly read. Process use seen was rustc or its wrapper and cargo locate-project. Writes seen go to OUT_DIR. The host tree gains only p4-link's own build script. Yanks and advisories are reported as findings."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Gate, target lint, link, vectors and stale lock",
+      "satisfied": true,
+      "notes": "I ran all of these from an archive of the subject commit. With networking disabled, the gate passed 57 tests in new output directories, target Clippy passed with warnings denied, the release link passed and 166 of 166 vectors matched. The base lock failed under --locked as required. CI firmware also passed on aa43dfd, whose code files are identical."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "Executable identity and entry",
+      "satisfied": true,
+      "notes": "Two builds of mine produced SHA-256 668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431, equal to the implementer's executable. It is a static little-endian ELF32 RISC-V file using the single-float ABI. _start is at 0x40001d78 in an executable load segment and traces to main. There are no undefined symbols, relocations or dynamic section. The target build script requested the map, and I used the map from my own build."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "Memory placement",
+      "satisfied": true,
+      "notes": "The generated script sets RAM to 0x4ff40000-0x4ffadfc0 with a 256 KiB cache. Code and data use 3,492 bytes of internal RAM. Flash-mapped constants use 6,672 bytes, the gap 40 bytes and code 12,958 bytes. The stack reservation is 0x4ff40da4-0x4ffadfc0, or 447,004 bytes. Load segments do not overlap. RTC sections are empty and no external RAM is used. These are reservations, not measured stack use. The numbers depend on the default esp-hal setting described in ambient-hal-config."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Reachable machine behavior",
+      "satisfied": true,
+      "notes": "I decoded 4,976 instructions with none undecoded. Startup calls ROM for reset reason and cache invalidation; formatting code can call ROM memcpy. Device addresses resolved were interrupt routing, interrupt status and the processor's interrupt controller. Startup does not newly set the global interrupt-enable bit. It restores the bit if it was already on and never explicitly clears it for good, so its state at entry depends on the loader. Interrupt routes are cleared either way. All 104 populated external interrupt slots lead to the default panic handler and 24 are zero. SDIO, USB, radio and serial names are aliases for that handler. ROM flash and eFuse names are address labels; I found no calls or stored pointers to those routines. No radio, SDIO, USB, storage, eFuse, logging, allocator or wallet code is linked. Main and panic both loop silently. Nothing was run on a board. A link proves neither boot nor radio isolation, and the records say so."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "Process steps due before this audit; later steps explicitly pending",
+      "satisfied": true,
+      "notes": "Satisfied only for the steps due so far: the independent plan review approved plan_p4-hp-link-2, and the owner approved that plan before the code commit. This document supplies the security audit. I have seen no completed independent code review or verifier evidence and review for this commit. The owner's publication and merge decisions at the final head are also pending. task-gate fails on aa43dfd because the code review is missing. This criterion is not complete for merging until those records exist."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "overseer_note": "I found nothing in this change that should block it on security grounds. It builds a small program that starts, sets up interrupt handling and then waits silently. I rebuilt it with the network disconnected and got exactly the same file as the implementer. I found no wallet, radio, USB, storage or permanent chip-setting code in it.\n\nThe main cost is trust in 119 more third-party packages. Some of their code runs on your computer and on GitHub while building. I checked where they came from and looked for network access or unexpected file changes, and found none. Six packages for other systems were not available to inspect.\n\nThree things need attention before a program built this way goes onto a board. First, four packages were withdrawn by their authors in December, which the implementer's records do not mention. One of them has known memory-safety bugs fixed in a newer release, but it is not in the finished program. Second, another package, heapless, has nine published safety warnings; it is also absent from the finished program. Third, a setting on the build computer can change the program's memory layout even when the source code and package list are identical. I proved this by changing one setting and getting a different file. These settings should be fixed and recorded before flashing.\n\nThis audit does not show that the program will start on real hardware, or that the radio chip is isolated. Nobody has tested either here. Your earlier approval covered the plan, not this code or a merge. The independent code review, the verification and your merge decision are still outstanding."
+}

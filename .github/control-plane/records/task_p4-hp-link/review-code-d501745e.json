@@ -1,0 +1,157 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_p4-hp-link-code-d501745e",
+  "created_at": "2027-01-01T20:01:08Z",
+  "producer": {
+    "kind": "agent",
+    "role": "reviewer",
+    "name": "grok-build/p4-link-code-reviewer",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link",
+    "parent_id": "handoff_p4-hp-link-impl-d501745e"
+  },
+  "task_id": "task_p4-hp-link",
+  "plan_id": "plan_p4-hp-link-2",
+  "evidence_id": "evidence_p4-hp-link-impl-d501745e",
+  "subject": {
+    "sha": "d501745ef2edf80489c7086559bb59958595a680",
+    "pull_request": {
+      "number": 58,
+      "url": "https://github.com/cuddy-five/esp32p4/pull/58",
+      "head_ref": "firmware/p4-hp-link-51",
+      "head_sha": "aa43dfdcec9d0728cf9089ce91664339a4df21f6",
+      "base_ref": "main",
+      "base_sha": "db29e009f4330aba43c67df049fa2f4db7f4f097"
+    }
+  },
+  "review_kind": "code",
+  "verdict": "approve_with_comments",
+  "summary": "Reviewed the five firmware files at d501745e against db29e009. I rebuilt from empty output directories instead of relying on the implementer's logs. The unchanged gate passed (57 tests), target Clippy passed with warnings denied, and both the gate build and the explicit link produced an ELF with SHA-256 668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431, the same bytes as the implementer's. The lock change, wallet isolation, ELF structure, memory totals and startup path checked out. Five non-blocking findings: an error message that never appears, an unpinned memory-layout setting, known dependency advisories, six archives not checked, and builder paths inside the ELF. This is a code review only. Security audit, independent verification and the owner's merge decision are pending.",
+  "findings": [
+    {
+      "id": "c1",
+      "severity": "low",
+      "category": "correctness",
+      "blocking": false,
+      "path": "firmware/p4-link/src/main.rs",
+      "line": 3,
+      "end_line": 7,
+      "message": "The compile_error! guard for other bare-metal targets does not work as written. no_std is applied only when p4_link is set, so in the refused case the crate still asks for std. Compiling that branch gave E0463 (no std) and 'cannot find macro `compile_error` in this scope'. The intended explanation is never issued as the error. The build still fails (exit 1), so the refusal required by the plan holds. Separately, targets that are not bare-metal but also not the host, such as riscv32imafc-esp-espidf, would select the empty host main (read from the cfg conditions, not built).",
+      "suggestion": "In a later change, apply no_std for target_os = \"none\", or refuse unsupported targets in build.rs using CARGO_CFG_TARGET_OS, where the message will be shown."
+    },
+    {
+      "id": "c2",
+      "severity": "low",
+      "category": "maintainability",
+      "blocking": false,
+      "path": "firmware/p4-link/build.rs",
+      "line": 7,
+      "message": "The reviewed memory layout depends on esp-hal's default 256 KiB cache setting, and nothing in the crate pins or checks it. With ESP_HAL_CONFIG_L2_CACHE_SIZE=128KB in the environment, the same locked build succeeded with RAM starting at 0x4ff20000 instead of 0x4ff40000. The artifacts reviewed here use the expected 0x40000 reservation.",
+      "suggestion": "Keep checking RESERVED_L2_CACHE in verification. Before any boot work, make the build fail on an unexpected value or pin the setting in a reviewed change."
+    },
+    {
+      "id": "c3",
+      "severity": "low",
+      "category": "dependency",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "message": "An OSV query for all 166 locked packages on 2027-01-01 returned eleven notices: RUSTSEC-2026-0574 to 0582 (unsound APIs in heapless before 0.9.4, affecting locked 0.8.0 and 0.9.3), RUSTSEC-2024-0436 (paste unmaintained) and RUSTSEC-2024-0449 (unsafe-libyaml unmaintained). heapless is compiled as a dependency but contributes nothing to the map or symbols. paste and unsafe-libyaml run only at build time. The implementer disclosed all of these.",
+      "suggestion": "Leave the exploitability judgement to the security auditor. Reassess the versions before enabling more esp-hal features or running on hardware."
+    },
+    {
+      "id": "c4",
+      "severity": "info",
+      "category": "dependency",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "message": "Six locked archives are not in the local cache, so I could not hash them: winapi-util 0.1.11, windows-link 0.2.1, windows-sys 0.61.2, xtensa-lx 0.13.0, xtensa-lx-rt 0.23.0 and xtensa-lx-rt-proc-macros 0.5.0. Their lock entries match the plan's digest. None was compiled in this build."
+    },
+    {
+      "id": "c5",
+      "severity": "info",
+      "category": "maintainability",
+      "blocking": false,
+      "path": "firmware/p4-link/src/main.rs",
+      "message": "The ELF contains absolute source paths from the builder's Cargo directory, including the local user name, through panic locations in dependencies. Byte-identical hashes are therefore only expected where that path is the same. No ELF is published by this change.",
+      "suggestion": "Consider path remapping before distributing any binary."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "Scope, preserved wallet and workspace settings, no added unsafe code or suppressed checks",
+      "satisfied": true,
+      "notes": "Outside this task's records the diff has exactly the five allowed files. In firmware/Cargo.toml only the member list changed. Lints, panic = abort and overflow-checks are unchanged, and wallet-core, toolchain, Clippy config and gate have no diff. wallet-core trees for the P4 target, the host, and all targets including dev dependencies are identical to base (208, 218 and 220 lines). No unsafe, allow or expect in p4-link. The HAL entry macro supplies the exported main symbol.",
+      "criterion_id": "ac-1"
+    },
+    {
+      "item": "Lock delta, checksums, build-time code, advisories, features and target isolation",
+      "satisfied": true,
+      "notes": "All 47 base registry entries are identical in content. 119 were added, equal to the plan's 120 candidates less the shared cfg-if. Recomputed digests: candidates 7d124358...9fbb9, combined a0b5fb98...bec13, both matching the plan. 160 cached archives match their lock checksums and their unpacked sources match the archives. Six were absent (c4). Host tree is p4-link alone. The P4 tree has esp-hal with esp32p4, rt and exception-handler, no wallet-core, esp-storage or other chip. Only core is linked from the Rust libraries, with no allocator symbols. I read the esp-hal, esp-riscv-rt, riscv-rt, esp-rom-sys, esp32p4 and p4-link build scripts. Others were pattern-searched: process launches there are compiler probes, and no network code was found. Advisories are in c3.",
+      "criterion_id": "ac-2"
+    },
+    {
+      "item": "Gate, target Clippy, explicit link, vectors and stale-lock refusal",
+      "satisfied": true,
+      "notes": "Run by me with Rust 1.97.0, offline, in separate empty target directories. Gate exit 0 with 57 passed and 0 failed. Target Clippy exit 0. Explicit locked release link exit 0. Independent checker reproduced 166 of 166 vectors. The fixture hash matches the plan. With the base lock and new manifests, cargo metadata and cargo build under --locked both exited 101 because the lock needed updating, and the lock stayed unchanged.",
+      "criterion_id": "ac-3"
+    },
+    {
+      "item": "Matching ELF and map, format, ABI, entry and negative controls",
+      "satisfied": true,
+      "notes": "ELF SHA-256 668e6960...8431 in four builds (two mine, two the implementer's). My link map is f2ba4113...0fdf. All four maps are identical after replacing the build directory. ELF32 little-endian EXEC RISC-V, flags 0x3 (compressed, single-float), rv32imafc attributes, no interpreter, dynamic section, relocations or undefined symbols. Entry 0x40001d78 equals the single _start in the executable flash segment and the map. My own checker rejected the wallet library, the host program, a missing map, a map from another run and a map from a different memory layout.",
+      "criterion_id": "ac-4"
+    },
+    {
+      "item": "Byte accounting against the HAL linker scripts",
+      "satisfied": true,
+      "notes": "All 17 allocated sections match the map in address, load address and size. Five load segments, none overlapping. Flash 0x40000020 to 0x40004cf6 is 19,670 bytes: 6,672 constants, 40 deliberate gap, 12,958 code, within the limit 0x40400000. RAM 0x4ff40000 to 0x4ffadfc0 is 450,496 bytes: 2,764 trap, 352 RAM code, 376 data, 447,004 stack. Padding inside sections is 130 (trap), 2 (RAM code), 11 (constants) and 2 (code) bytes. The lower 262,144 bytes are reserved for cache. Stack guard is at 0x4ff40de0, 60 bytes above the stack bottom. BSS, noinit, RTC, persistent and Wi-Fi sections are empty. No external RAM or dram2 section. Peak stack use is not measured. See c2 for the cache assumption.",
+      "criterion_id": "ac-5"
+    },
+    {
+      "item": "Startup, interrupt, exception, idle and panic paths and exclusions",
+      "satisfied": true,
+      "notes": "Own LLVM disassembly had no undecoded instructions. Traced _start, __pre_init, register setup, _setup_interrupts, hal_main and main. Direct ROM calls are reset reason (0x4fc00018), cache invalidation (0x4fc003e4) and memcpy (0x4fc0026c) in text formatting. Hardware addresses found are the interrupt routing blocks for both main cores (0x500d6000, 0x500d6800), their status registers and the core-local interrupt controller (0x20800000 to 0x2080105f). main and panic are silent loops. Both 48-entry trap tables and the 128 external slots (104 default handler, 24 empty) were checked. SDIO and USB names are aliases of the default handler. No linked wallet, network, storage, logging, camera, display or second-core start code was found. The address search was heuristic, and ROM behaviour was not examined. Boot and radio isolation are not shown.",
+      "criterion_id": "ac-6"
+    },
+    {
+      "item": "Process steps due by the code review stage",
+      "satisfied": true,
+      "notes": "MET: independent plan review review_p4-hp-link-plan-2 approves this plan. Owner comment 8286477306 by cuddy-five at 2027-01-01T17:15:26Z names this task and plan, is unedited, and predates the code commit at 18:02:21Z. This document supplies the independent code review. PENDING: security audit, fresh verifier evidence and review on this same commit, and the owner's merge decision at the final head. I did not look for or rely on any result from those. The live task-gate check was failing for the missing code review, verification and merge approval, which is expected at this stage.",
+      "criterion_id": "ac-7"
+    },
+    {
+      "item": "Firmware domain: no_std, with no surprise heap or std import",
+      "satisfied": true,
+      "notes": "On the P4 target the crate is no_std and only core is linked. The host placeholder and build script use std by design."
+    },
+    {
+      "item": "Firmware domain: signing or key paths must not panic",
+      "satisfied": true,
+      "notes": "Not applicable. There is no signing or key path, and wallet-core is unchanged and not linked."
+    },
+    {
+      "item": "Firmware domain: no keys or seeds in logs, Debug output or tests",
+      "satisfied": true,
+      "notes": "No such material in the five files. The program has no output or logging."
+    },
+    {
+      "item": "Firmware domain: reviewer wrote no firmware, crypto judgement left to the security auditor",
+      "satisfied": true,
+      "notes": "No repository file was changed. No cryptographic judgement is made here."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "confidence": 0.93,
+  "overseer_note": "I found no reason in the code to block this change. It still needs the security audit, an independent verification run and your own merge decision.\n\nWhat changed: the project can now build a tiny program for the board's main processor. It starts, does nothing and loops silently. It contains no wallet code, and the wallet library and its dependencies are unchanged.\n\nWhat I checked: I rebuilt it from scratch and got exactly the same file as the implementer. All 57 existing tests passed, as did the 166 reference signature-hash examples. The added packages are exactly the set in the plan you approved. I also accounted for every byte of memory the program reserves and followed its startup code. I found no networking, storage or logging code in it.\n\nFive points to know, none blocking:\n1. If someone builds for the wrong kind of chip, the build stops as it should, but with a confusing message instead of the intended one.\n2. The memory layout relies on a default setting. An environment variable can change it without warning. This should be locked down before anything runs on the board.\n3. Some added packages have published warnings. The affected library code is not in the finished program, and two unmaintained packages are used only while building. The security auditor should give the final opinion.\n4. Six listed packages for other systems were not on this computer, so I could not check their files. They were not used in the build.\n5. The built file contains folder names from this computer, including the user name. That matters only if you share the file.\n\nWhat this does not show: that the program starts on the real board, how much memory it uses while running, or that the radio chip stays quiet. Nothing was run on hardware.",
+  "annotations": {
+    "environment": "Devbox, rustc 1.97.0 (2d8144b78), cargo 1.97.0, GNU readelf 2.46.1, libLLVM-22 through ctypes. RUSTUP_AUTO_INSTALL=0 and CARGO_NET_OFFLINE=true. Outputs under /tmp/p4link58/code/.",
+    "not_checked": "Hardware behaviour, boot, ROM code, peak stack use, six absent archives, and a full line-by-line read of every dependency. Building for a different bare-metal target failed before compilation because libc 0.2.185 was not cached, so the refusal branch was compiled directly with the installed P4 target and no p4_link setting.",
+    "side_effects": "No repository file changed. Cargo unpacked seven already-downloaded source archives into ~/.cargo/registry/src (libc 0.2.192, addr2line, adler2, cfg-if 1.0.4, foldhash, getopts, gimli), which is outside the permitted output directory. Nothing was downloaded into the Cargo cache. Network use was read-only GitHub queries and an OSV advisory query with public package names."
+  }
+}
