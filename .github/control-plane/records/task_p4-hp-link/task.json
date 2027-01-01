@@ -1,0 +1,114 @@
+{
+  "contract": "task",
+  "schema_version": "1.0.0",
+  "id": "task_p4-hp-link",
+  "created_at": "2027-01-01T01:04:04Z",
+  "producer": {
+    "kind": "agent",
+    "role": "planner",
+    "name": "codex/p4-link-planner",
+    "model": "GPT-6",
+    "run_id": "/root"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link"
+  },
+  "title": "Link one ESP32-P4 high-performance core application on the development computer",
+  "intent": "Show that the existing Rust workspace can produce a real, inspectable bare-metal executable while keeping wallet-core independent. Limit issue #51 to its first link at main db29e009f4330aba43c67df049fa2f4db7f4f097. No inputs, secrets, funds, signing, board access or device operation. Leave #51 open. Only drafting the records is authorized now.",
+  "acceptance_criteria": [
+    {
+      "id": "ac-1",
+      "statement": "The diff contains only the five listed build and application files, apart from this task's separate records. Preserve wallet-core, its dependency versions and features, Rust 1.97.0, workspace lints, abort on panic, overflow checks, host coverage and the existing gate. No added unsafe code in the application or build script and no suppressed checks.",
+      "verification": "review"
+    },
+    {
+      "id": "ac-2",
+      "statement": "Resolve only the reviewed crates.io set into firmware/Cargo.lock. Verify versions, checksums, sources, build scripts, procedural macros, advisories and features. Check the P4 and host trees separately. No target std, allocator, heap, wallet-core dependency, storage implementation or other chip selection in p4-link. Any drift needs review before building.",
+      "verification": "review"
+    },
+    {
+      "id": "ac-3",
+      "statement": "From clean outputs pass the unchanged locked firmware gate, target Clippy with warnings denied, an explicit locked release link of p4-link for riscv32imafc-unknown-none-elf and the existing host tests and independent vector check. A stale lock must fail under --locked.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-4",
+      "statement": "Record a fresh matching linker map and ELF with hashes. Require a static little-endian ELF32 RISC-V executable with the single-float ABI, a nonzero entry at _start in an executable load segment and a trace to the application. Reject a library, host stub, unresolved strong symbol, wrong target, absent map or stale pair.",
+      "verification": "manual_check"
+    },
+    {
+      "id": "ac-5",
+      "statement": "Reconcile every allocated section and load segment with the generated P4 linker scripts. Report flash-mapped code and constants, internal RAM totals, reserved ranges, alignment gaps and stack bounds in bytes. Reject overflow, overlap, unexplained placement, retained state or external RAM use. Static reservations cannot measure peak stack use.",
+      "verification": "metric"
+    },
+    {
+      "id": "ac-6",
+      "statement": "Inspect the startup, interrupt, exception, idle and panic paths and linked objects. No networking, C6 control or SDIO use, radio, display, camera, board setup, extra core launch, wallet operations, logging or persistent writes. No runner, image packaging, bootloader execution, flashing, provisioning, eFuses, probes or board work. A link proves neither boot nor radio isolation.",
+      "verification": "review"
+    },
+    {
+      "id": "ac-7",
+      "statement": "Obtain independent plan review and owner plan approval before implementation. Require independent code review, security audit and fresh verifier evidence and review on the same code commit. Owner alone decides publication and merge at the actual final head.",
+      "verification": "review"
+    }
+  ],
+  "scope": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4",
+      "default_branch": "main"
+    },
+    "allowed_paths": [
+      "firmware/Cargo.toml",
+      "firmware/Cargo.lock",
+      "firmware/p4-link/Cargo.toml",
+      "firmware/p4-link/build.rs",
+      "firmware/p4-link/src/main.rs"
+    ],
+    "forbidden_paths": [
+      "firmware/wallet-core/**",
+      "firmware/rust-toolchain.toml",
+      "firmware/clippy.toml",
+      "firmware/.cargo/**",
+      "firmware/p4-link/.cargo/**",
+      ".cargo/**",
+      ".github/**",
+      ".review-domains.json",
+      "AGENTS.md",
+      "PROJECT.md",
+      "scripts/**",
+      "src/**",
+      "tests/**",
+      "docs/**"
+    ],
+    "network_access": "allowlist"
+  },
+  "risk": {
+    "level": "high",
+    "requires_human_approval": true,
+    "tags": [
+      "dependencies"
+    ],
+    "rationale": "The first executable introduces build-time code and startup routines with device privileges. A green link can hide bad memory placement or unwanted hardware access."
+  },
+  "status": "proposed",
+  "source": {
+    "kind": "issue",
+    "issue": {
+      "number": 51,
+      "url": "https://github.com/cuddy-five/esp32p4/issues/51"
+    },
+    "requested_by": "cuddy-five"
+  },
+  "budget": {
+    "usd": 0
+  },
+  "assigned_role": "planner",
+  "annotations": {
+    "model_family": "GPT",
+    "base_sha": "db29e009f4330aba43c67df049fa2f4db7f4f097",
+    "issue_updated_at": "2026-12-31T18:08:12Z",
+    "authority": "Local drafts only. No added spend, installations, implementation, commits, remote writes, merge or hardware permission. Limit network use to read-only project, primary source, registry and advisory checks under owner controls. Keep builds offline after approved dependency acquisition.",
+    "scope_note": "The allowlist covers future implementation. The tool excludes this task's own .github/control-plane/records/task_p4-hp-link/ records from the code diff. Keep records separate. Other control-plane changes are forbidden."
+  }
+}
