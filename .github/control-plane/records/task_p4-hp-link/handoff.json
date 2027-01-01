@@ -1,0 +1,78 @@
+{
+  "contract": "handoff",
+  "schema_version": "1.0.0",
+  "id": "handoff_p4-hp-link-impl-d501745e",
+  "created_at": "2027-01-01T18:41:36Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/p4-link-implementer",
+    "role": "implementer",
+    "model": "GPT-6",
+    "run_id": "01a2d229-7fbb-76e2-b1b9-c456c8442329"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link",
+    "parent_id": "plan_p4-hp-link-2"
+  },
+  "task_id": "task_p4-hp-link",
+  "plan_id": "plan_p4-hp-link-2",
+  "from_role": "implementer",
+  "to_role": "reviewer",
+  "state": "in_review",
+  "context_summary": "The five files committed by the owner match the saved build snapshot. The new p4-link member produced a silent P4 executable and memory map on the development computer. The original wallet dependency tree stayed unchanged. The firmware gate passed 57 tests, target Clippy passed and all 166 reference vectors matched. The workspace and standalone builds produced identical executable bytes. No boot image was made and no board was accessed. The owner requested the existing results for this handoff. Independent checks remain pending.",
+  "working_ref": {
+    "branch": "firmware/p4-hp-link-51",
+    "sha": "d501745ef2edf80489c7086559bb59958595a680",
+    "pull_request": {
+      "number": 58,
+      "head_sha": "d501745ef2edf80489c7086559bb59958595a680",
+      "head_ref": "firmware/p4-hp-link-51",
+      "base_ref": "main",
+      "base_sha": "db29e009f4330aba43c67df049fa2f4db7f4f097",
+      "url": "https://github.com/cuddy-five/esp32p4/pull/58"
+    }
+  },
+  "artifacts": [
+    {
+      "name": "link/riscv32imafc-unknown-none-elf/release/p4-link",
+      "kind": "other",
+      "uri": "urn:sha256:668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431",
+      "size_bytes": 135876,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431"
+      }
+    },
+    {
+      "name": "link/riscv32imafc-unknown-none-elf/release/build/p4-link-2506877cef688a02/out/p4-link.map",
+      "kind": "report",
+      "uri": "urn:sha256:5cfd158f4e0f3c3071b6e9ee678bc4861598ebb09985a8e77ccd49c4b2adf15d",
+      "size_bytes": 214594,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "5cfd158f4e0f3c3071b6e9ee678bc4861598ebb09985a8e77ccd49c4b2adf15d"
+      }
+    }
+  ],
+  "annotations": {
+    "model_family": "GPT",
+    "plan_approval": "https://github.com/cuddy-five/esp32p4/pull/58#issuecomment-8286477306",
+    "evidence_id": "evidence_p4-hp-link-impl-d501745e",
+    "evidence": ".github/control-plane/records/task_p4-hp-link/evidence-implementer.json",
+    "changed_paths": "firmware/Cargo.lock\nfirmware/Cargo.toml\nfirmware/p4-link/Cargo.toml\nfirmware/p4-link/build.rs\nfirmware/p4-link/src/main.rs",
+    "local_artifacts": "Artifact names are relative to firmware/target/link51.jTPJq3/. The URNs identify local files by digest. No build outputs were published. The standalone build reported its executable and map directory in link.jsonl. The 29 script hashes are in scripts.sha256.",
+    "limits": "The link assumes a 256 KiB cache split and a loader that initializes RAM. The application omits esp_hal::init and the ESP-IDF descriptor. The result cannot establish boot, actual stack use or radio isolation. Issue #51 stays open.",
+    "budget": "The owner authorized no additional spend. Actual cost was not measured. No repair rounds were recorded by task status at intake."
+  },
+  "blockers": [],
+  "budget_remaining": {
+    "usd": 0
+  },
+  "next_actions": [
+    "The owner can commit and push only evidence-implementer.json and handoff.json together as a records-only commit. Preserve the code SHA in both records.",
+    "A fresh reviewer checks ac-1 through ac-7 against the working_ref SHA, including the lock changes, workspace isolation, linker inputs, memory accounting and negative controls.",
+    "A separate security auditor examines that same SHA, including build scripts, procedural macros, heapless advisories, interrupt and exception paths, ROM calls and any reachable device or storage effects.",
+    "After both reviews pass, a separate verifier reruns the plan from clean outputs at that SHA and supplies fresh evidence and a verification review. Repeat the affected checks and reviews if code changes.",
+    "Keep review records separate from code. Leave merge approval at the final PR head to the owner."
+  ]
+}

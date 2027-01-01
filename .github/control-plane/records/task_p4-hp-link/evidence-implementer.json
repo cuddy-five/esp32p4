@@ -1,0 +1,260 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_p4-hp-link-impl-d501745e",
+  "created_at": "2027-01-01T18:40:20.983Z",
+  "collected_at": "2027-01-01T18:40:20.983Z",
+  "producer": {
+    "kind": "agent",
+    "name": "codex/p4-link-implementer",
+    "role": "implementer",
+    "model": "GPT-6",
+    "run_id": "01a2d229-7fbb-76e2-b1b9-c456c8442329"
+  },
+  "trace": {
+    "correlation_id": "trace_issue-51-p4-hp-link",
+    "parent_id": "plan_p4-hp-link-2"
+  },
+  "task_id": "task_p4-hp-link",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4",
+      "default_branch": "main"
+    },
+    "sha": "d501745ef2edf80489c7086559bb59958595a680",
+    "pull_request": {
+      "number": 58,
+      "head_sha": "d501745ef2edf80489c7086559bb59958595a680",
+      "head_ref": "firmware/p4-hp-link-51",
+      "base_ref": "main",
+      "base_sha": "db29e009f4330aba43c67df049fa2f4db7f4f097",
+      "url": "https://github.com/cuddy-five/esp32p4/pull/58"
+    }
+  },
+  "checks": [
+    {
+      "name": "git diff --check origin/main...d501745ef2edf80489c7086559bb59958595a680",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "awk '{print $2 \"  \" $3}' firmware/target/link51.jTPJq3/snapshot.txt | sha256sum --check --strict -",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "cd firmware/target/link51.jTPJq3 && sha256sum --check results.sha256 && sha256sum --check scripts.sha256",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "GitHub Actions firmware",
+      "conclusion": "success",
+      "url": "https://github.com/cuddy-five/esp32p4/actions/runs/53179239284/job/164678897557"
+    },
+    {
+      "name": "Saved implementer run - bash scripts/gates/firmware-check.sh",
+      "conclusion": "success"
+    },
+    {
+      "name": "Saved implementer run - cargo clippy --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf -- -D warnings",
+      "conclusion": "success"
+    },
+    {
+      "name": "Saved implementer run - cargo build --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf --message-format=json",
+      "conclusion": "success"
+    },
+    {
+      "name": "Saved implementer run - python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+      "conclusion": "success"
+    }
+  ],
+  "diff": {
+    "base_sha": "db29e009f4330aba43c67df049fa2f4db7f4f097",
+    "files_changed": 5,
+    "additions": 1303,
+    "deletions": 117,
+    "paths": [
+      "firmware/Cargo.lock",
+      "firmware/Cargo.toml",
+      "firmware/p4-link/Cargo.toml",
+      "firmware/p4-link/build.rs",
+      "firmware/p4-link/src/main.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "codex/p4-link-implementer"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "warn",
+      "details": "usd: unknown (not measured) of 0",
+      "evaluated_by": "codex/p4-link-implementer"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "pass",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Mapping is not proof of completed reviews.",
+      "evaluated_by": "codex/p4-link-implementer"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "link/riscv32imafc-unknown-none-elf/release/p4-link",
+      "kind": "other",
+      "uri": "urn:sha256:668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431",
+      "size_bytes": 135876,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "668e6960389c49358b89e441149a940852851c1bf85bc2395b3ca29bf2638431"
+      }
+    },
+    {
+      "name": "link/riscv32imafc-unknown-none-elf/release/build/p4-link-2506877cef688a02/out/p4-link.map",
+      "kind": "report",
+      "uri": "urn:sha256:5cfd158f4e0f3c3071b6e9ee678bc4861598ebb09985a8e77ccd49c4b2adf15d",
+      "size_bytes": 214594,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "5cfd158f4e0f3c3071b6e9ee678bc4861598ebb09985a8e77ccd49c4b2adf15d"
+      }
+    },
+    {
+      "name": "snapshot.txt",
+      "kind": "report",
+      "uri": "urn:sha256:a70b57f9137a4fd67988fa1a3bbeffac16f792741ee0591c11536921a959695c",
+      "size_bytes": 483,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "a70b57f9137a4fd67988fa1a3bbeffac16f792741ee0591c11536921a959695c"
+      }
+    },
+    {
+      "name": "first-link.txt",
+      "kind": "report",
+      "uri": "urn:sha256:931776b63b1d65679a25a726677a0572ed1a4bde65faefca65fda5141cd6bc17",
+      "size_bytes": 5696,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "931776b63b1d65679a25a726677a0572ed1a4bde65faefca65fda5141cd6bc17"
+      }
+    },
+    {
+      "name": "scripts.sha256",
+      "kind": "report",
+      "uri": "urn:sha256:679358550436133e127687b7034de551f687f23c428db1cc2065e127bc5ed0c9",
+      "size_bytes": 4668,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "679358550436133e127687b7034de551f687f23c428db1cc2065e127bc5ed0c9"
+      }
+    },
+    {
+      "name": "base.log",
+      "kind": "log",
+      "uri": "urn:sha256:b73f24423d1f6e6b284f8f155ea30c14f1630944ed991837bc8e951e8bbedbc6",
+      "size_bytes": 9839,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "b73f24423d1f6e6b284f8f155ea30c14f1630944ed991837bc8e951e8bbedbc6"
+      }
+    },
+    {
+      "name": "gate.log",
+      "kind": "log",
+      "uri": "urn:sha256:bc3eea67c8668bc90d7aa7578651fa0f3fb81066c1644d0f4f6713a13c7687da",
+      "size_bytes": 13570,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "bc3eea67c8668bc90d7aa7578651fa0f3fb81066c1644d0f4f6713a13c7687da"
+      }
+    },
+    {
+      "name": "lint.log",
+      "kind": "log",
+      "uri": "urn:sha256:dbf6d950f5fcf9406a12e69b94d1271efd0891d47807c5ee366b3e815d81fdc3",
+      "size_bytes": 3457,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "dbf6d950f5fcf9406a12e69b94d1271efd0891d47807c5ee366b3e815d81fdc3"
+      }
+    },
+    {
+      "name": "link.log",
+      "kind": "log",
+      "uri": "urn:sha256:3e57c609c39e6f96cfb1ec32313fb6a2619dd955317849bac0c90c3227954c9a",
+      "size_bytes": 3457,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "3e57c609c39e6f96cfb1ec32313fb6a2619dd955317849bac0c90c3227954c9a"
+      }
+    },
+    {
+      "name": "vectors.log",
+      "kind": "log",
+      "uri": "urn:sha256:05ee04098226dd0adf537626b93e614424d6c1bdf0b7d4f00559949ecc8c9475",
+      "size_bytes": 311,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "05ee04098226dd0adf537626b93e614424d6c1bdf0b7d4f00559949ecc8c9475"
+      }
+    },
+    {
+      "name": "stale.log",
+      "kind": "log",
+      "uri": "urn:sha256:9a600d78d18126cd85edb4d615587fd0bb5f28f66429868246dadd4d4814a8b2",
+      "size_bytes": 270,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "9a600d78d18126cd85edb4d615587fd0bb5f28f66429868246dadd4d4814a8b2"
+      }
+    }
+  ],
+  "tests": {
+    "total": 57,
+    "passed": 57,
+    "failed": 0,
+    "skipped": 0,
+    "report": {
+      "name": "gate.log",
+      "kind": "log",
+      "uri": "urn:sha256:bc3eea67c8668bc90d7aa7578651fa0f3fb81066c1644d0f4f6713a13c7687da",
+      "size_bytes": 13570,
+      "digest": {
+        "algorithm": "sha256",
+        "value": "bc3eea67c8668bc90d7aa7578651fa0f3fb81066c1644d0f4f6713a13c7687da"
+      }
+    }
+  },
+  "annotations": {
+    "model_family": "GPT",
+    "plan_id": "plan_p4-hp-link-2",
+    "provenance": "Codex GPT-6 built the five files locally on 2027-01-01 before the owner committed them. Compared the modes and SHA-256 hashes of the five Git blobs at the subject SHA with snapshot.txt. The parent is 78331a3f13cfb03972eda161b246c9410e49a924. The owner requested reuse of the existing build results. No rebuild or independent review during collection.",
+    "collection": "The evidence CLI read the Git diff against origin/main and ran the first three checks. An earlier checksum attempt could not parse the mode column in snapshot.txt. The corrected command uses the hash and path columns. The other checks report the existing CI job and local runs. Test counts cover the changed workspace once, excluding the baseline and the separate vector comparison.",
+    "local_artifacts": "Artifact names are relative to firmware/target/link51.jTPJq3/. The URNs identify local files by digest. No build outputs were published. The standalone build reported its executable and map directory in link.jsonl. The 29 script hashes are in scripts.sha256.",
+    "environment": "Devbox, x86_64-unknown-linux-gnu, rustc 1.97.0 (2d8144b78), Cargo 1.97.0, Clippy 0.1.97, rustfmt 1.9.0, GNU readelf and size 2.46.1, LLVM 22. RUSTUP_AUTO_INSTALL=0, RUSTUP_TOOLCHAIN=1.97.0 and CARGO_NET_OFFLINE=true for builds. Separate fresh CARGO_TARGET_DIR directories under the local artifact root were base, gate, lint, link and host. Gate and vector commands ran from the repository root. Cargo commands ran from firmware/.",
+    "ac-1": "The original and updated firmware gates completed formatting, Clippy with warnings denied, 57 host tests and the locked release cross-build. The wallet-core tree matched the baseline. The Git diff excludes the planning records.",
+    "ac-2_lock": "The initial offline resolution downgraded libc to 0.2.191. That result was discarded. The owner authorized fetching the original libc 0.2.192 archive. Its checksum matched the base lock. The retry preserved the 47 original registry packages and added 119. All 166 checksums matched the reviewed combined digest. Six Windows or Xtensa archives were absent and unused.",
+    "lock_sha256": "ac45440c63651119c0d203f97e4549896c0a973ae2bdd79f7882d3e2a7181335",
+    "normalized_registry_sha256": "a0b5fb982c881bec9f6689d990d10c242d734661a945ba84e3f5ab6fb26bec13",
+    "resolution": "cargo metadata --offline --format-version 1 --filter-platform riscv32imafc-unknown-none-elf followed by cargo metadata --locked --offline --format-version 1 --filter-platform riscv32imafc-unknown-none-elf. The old lock with updated manifests in a disposable copy failed the locked command as expected.",
+    "trees": "cargo tree --locked -p wallet-core --target riscv32imafc-unknown-none-elf -e normal,features,no-proc-macro\ncargo tree --locked -p p4-link --target riscv32imafc-unknown-none-elf -e normal,features,no-proc-macro\ncargo tree --locked -p p4-link --target riscv32imafc-unknown-none-elf -e normal,build,features\ncargo tree --locked -p p4-link -e normal,features",
+    "features": "esp-hal 1.2.2 with defaults off and esp32p4, rt and exception-handler enabled. esp-riscv-rt 0.15.0 used clic-48 and rtc-ram. riscv-rt 0.16.0 used single-hart. The host stub had no HAL dependency or P4 link arguments.",
+    "ac-3": "Target Clippy and the named release link succeeded. The separate reference checker reproduced 166 of 166 vectors. The fixture at Knots a7c4617524c334f542484bfef3919b9f12573840 matched SHA-256 5c5e95fc1ab8ef9ce6b3cb6e76b8c74a987d182ebd01d8e2b98b6d0fbb26f630.",
+    "inspection_commands": "From firmware/ with shell variables expanded to relative paths\ncargo build --offline --locked -p p4-link --bin p4-link\nsha256sum Cargo.lock\nsha256sum target/link51.jTPJq3/link/riscv32imafc-unknown-none-elf/release/p4-link target/link51.jTPJq3/link/riscv32imafc-unknown-none-elf/release/build/p4-link-2506877cef688a02/out/p4-link.map\nreadelf -W -h -A -l -S -s -r -d target/link51.jTPJq3/link/riscv32imafc-unknown-none-elf/release/p4-link\nsize -A -x target/link51.jTPJq3/link/riscv32imafc-unknown-none-elf/release/p4-link",
+    "ac-4": "The standalone and workspace ELF files matched byte for byte. Maps matched after normalizing the output roots. Static little-endian RISC-V ELF32, compressed instructions and single-float ABI. Entry 0x40001d78 matched _start in executable file-backed memory. No interpreter, dynamic section, unresolved strong symbols or runtime relocations. The inspection rejected a wallet library, host executable, missing map and a map from the other run.",
+    "ac-5": "All 17 allocated sections matched the map across five disjoint load segments. Flash [0x40000020,0x40004cf6) spans 19,670 bytes with 6,672 constants, 40 gap and 12,958 instructions. The assumed 256 KiB cache leaves application RAM [0x4ff40000,0x4ffadfc0). Trap tables and code use 2,764 bytes, RAM instructions 352 and initialized data 376. The remaining 447,004 bytes are reserved for stack, with the guard at 0x4ff40de0. No unassigned application RAM. No measurement of peak stack use. No external RAM, retained state or reclaimed dram2 allocation.",
+    "ac-6": "LLVM disassembly and the map traced _start through __pre_init, reset reason, empty RTC and BSS ranges, _start_rust, cache invalidation, interrupt setup, hal_main and the stack guard to main. Both main and panic spin silently. Both 48-entry vector tables and the 128 external slots were accounted for. The SDIO and USB interrupt names alias the default handler. Wi-Fi sections were empty. No linked wallet, allocator, networking, storage, logging, camera, display or C6 control was observed. No boot image, board operation or radio isolation test.",
+    "dependency_follow_up": "RustSec RUSTSEC-2026-0574 through RUSTSEC-2026-0582 cover heapless APIs. The dependency tree includes 0.8.0 and 0.9.3 via embassy-sync. The map showed no linked heapless contribution. The auditor should check reachability, build-time dependencies and maintenance notices for paste and unsafe-libyaml.",
+    "ac-7": "Owner plan approval passed on PR #58 at the code SHA. Independent code review, security audit, fresh verification and final owner merge approval remain pending.",
+    "scope_check": "The CLI evidence diff and discoverTask both exclude this task’s planning records from the base comparison. Passing local files to gate check with --base origin/main includes those three records and failed scope. Using the parent 78331a3f13cfb03972eda161b246c9410e49a924 for the code-only diff and checking the evidence paths separately both passed with the same five files."
+  }
+}
