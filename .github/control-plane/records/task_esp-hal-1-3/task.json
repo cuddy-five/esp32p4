@@ -1,0 +1,104 @@
+{
+  "contract": "task",
+  "schema_version": "1.0.0",
+  "id": "task_esp-hal-1-3",
+  "created_at": "2027-01-01T23:27:22.348Z",
+  "producer": {
+    "kind": "agent",
+    "role": "planner",
+    "name": "grok-build/esp-hal-1-3-author",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3"
+  },
+  "title": "Move the firmware to esp-hal 1.3.0 and the Rust 1.100.1 it needs",
+  "intent": "Dependabot PR #60 raises esp-hal from 1.2.2 to 1.3.0 and cannot pass the firmware gate. esp-hal 1.3.0 requires Rust 1.100 while the workspace pins 1.97.0, it no longer supplies the linkall.x layout script p4-link links with, and Clippy 1.100 rejects six lines of existing test code. Deliver one change that passes the unchanged gate and replaces #60. wallet-core library code, its dependencies and its behaviour stay the same. Build only: no boot image, flashing, board access, secrets or funds.",
+  "acceptance_criteria": [
+    {
+      "id": "ac-1",
+      "statement": "firmware/rust-toolchain.toml pins 1.100.1 and the workspace rust-version is 1.100. The components, target, workspace lints, clippy.toml, release profile and gate script are unchanged.",
+      "verification": "review"
+    },
+    {
+      "id": "ac-2",
+      "statement": "p4-link pins esp-hal =1.3.0 with the features it had before, and adds only esp-bootloader-esp-idf =0.7.0 with default features off and esp32p4 on. Neither esp-hal/unstable nor an esp-storage dependency is enabled.",
+      "verification": "review"
+    },
+    {
+      "id": "ac-3",
+      "statement": "Every registry package in firmware/Cargo.lock comes from crates.io and its checksum matches the live index. The lock delta, advisories, withdrawn versions and new build-time code are reviewed.",
+      "verification": "review"
+    },
+    {
+      "id": "ac-4",
+      "statement": "No file under firmware/wallet-core/src changes, and the resolved wallet-core dependency and feature tree for riscv32imafc-unknown-none-elf equals the base.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-5",
+      "statement": "The test edits only replace constant-size chunks_exact calls with the as_chunks equivalent. They add no lint suppression and remove no assertion, vector or test. All 57 host tests pass and the independent checker still matches all 166 vectors.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-6",
+      "statement": "bash scripts/gates/firmware-check.sh passes on Rust 1.100.1 from an empty target directory, and Clippy for p4-link on riscv32imafc-unknown-none-elf passes with warnings denied.",
+      "verification": "automated_test"
+    },
+    {
+      "id": "ac-7",
+      "statement": "The linked p4-link ELF is a static RV32IMAFC single-float executable with a defined _start, no undefined symbols and no relocations. Its regions are accounted for against the map and the new linker scripts. No network, storage, logging, allocator or wallet code is linked, and no application descriptor is emitted.",
+      "verification": "manual_check"
+    }
+  ],
+  "scope": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4",
+      "default_branch": "main"
+    },
+    "allowed_paths": [
+      "firmware/Cargo.lock",
+      "firmware/Cargo.toml",
+      "firmware/rust-toolchain.toml",
+      "firmware/p4-link/Cargo.toml",
+      "firmware/p4-link/src/main.rs",
+      "firmware/wallet-core/tests/origin.rs",
+      "firmware/wallet-core/tests/ownership.rs",
+      "firmware/wallet-core/tests/psbt_policy.rs",
+      "firmware/wallet-core/tests/psbt_vectors.rs"
+    ],
+    "forbidden_paths": [
+      "firmware/wallet-core/src/**",
+      "firmware/wallet-core/Cargo.toml",
+      "firmware/wallet-core/tests/data/**",
+      "firmware/clippy.toml",
+      "firmware/p4-link/build.rs",
+      ".github/**",
+      "scripts/**",
+      "src/**",
+      "docs/**"
+    ],
+    "network_access": "allowlist"
+  },
+  "risk": {
+    "level": "medium",
+    "requires_human_approval": true,
+    "tags": [
+      "dependencies"
+    ],
+    "rationale": "A new compiler also compiles the signing code, and the lock changes startup code and build-time code. No library logic changes and nothing runs on a board. task_p4-hp-link was rated high because it introduced the first executable. The owner may raise this task to high, which adds an owner plan approval."
+  },
+  "status": "in_progress",
+  "source": {
+    "kind": "pull_request",
+    "url": "https://github.com/cuddy-five/esp32p4/pull/60",
+    "requested_by": "cuddy-five"
+  },
+  "assigned_role": "implementer",
+  "annotations": {
+    "base_sha": "01855195e23fed0a2fb86184fefee31143a77720",
+    "model_basis": "Model name comes from the session context and was not independently verified.",
+    "authority": "The owner asked for the fix in conversation and installed Rust 1.100.1. Commits, publication, approvals and the merge stay with the owner."
+  }
+}

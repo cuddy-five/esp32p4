@@ -1,0 +1,90 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_esp-hal-1-3-plan-2",
+  "created_at": "2027-01-01T23:42:39.836Z",
+  "producer": {
+    "kind": "agent",
+    "role": "reviewer",
+    "name": "grok-build/esp-hal-1-3-plan-reviewer",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3",
+    "parent_id": "plan_esp-hal-1-3-2"
+  },
+  "task_id": "task_esp-hal-1-3",
+  "plan_id": "plan_esp-hal-1-3-2",
+  "subject": {
+    "sha": "01855195e23fed0a2fb86184fefee31143a77720"
+  },
+  "review_kind": "plan",
+  "verdict": "approve_with_comments",
+  "confidence": 0.88,
+  "summary": "Revision 2 changes only the records: the steps that change code, the task and the code diff are unchanged. It resolves p2, p4, p5, p7, p8 and p10, hands p9 to the code reviewer, mostly resolves p3 and p6, and leaves p1 open as disclosed. The new esp-hal 1.2.3 claims are true; I repeated the trial. One new medium finding: the plan gives P4 true-random support as its first reason for 1.3.0 but does not say that this support sits behind esp-hal/unstable, which this task forbids. The owner should know that before choosing. Nothing blocks. The gate requires the owner to approve this plan before the work is formally in progress.",
+  "findings": [
+    {
+      "id": "q1",
+      "severity": "medium",
+      "category": "documentation",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_esp-hal-1-3/plan-revision-2.json",
+      "message": "The stated main benefit cannot be used as this task configures the library. esp-hal 1.3.0 does add TRNG code for the P4, and 1.2.3 has none. But Trng and TrngSource are marked unstable. With the planned features, importing them fails with error E0603, private struct. With esp-hal/unstable on, the import compiles, but ac-2 forbids that feature here, and turning it on added ten packages to the lock in my trial, including embedded-storage. The plain Rng type is available in both versions and does not switch on the entropy source. So 1.3.0 prepares for this feature; it does not deliver it. Output quality on the P4 is also unproven.",
+      "suggestion": "Tell the owner this in the pull request, next to the choice between 1.2.3 and 1.3.0. Treat enabling unstable and the TRNG as a separate reviewed task. A new plan revision is not needed if the pull request says it."
+    },
+    {
+      "id": "q2",
+      "severity": "low",
+      "category": "documentation",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_esp-hal-1-3/plan-revision-2.json",
+      "message": "The follow-up note (p6) names only the version row. Statements that esp-hal has released no camera driver also become inaccurate, because 1.3.0 adds a parallel camera driver for the P4. They appear in chip-esp32-p4.md, the board reference, docs/runbooks/wallet-development.md, docs/decisions/0004-first-signing-scope.md, the rust-coder agent profile and rust-coder.instructions.md. It is still true that no MIPI-CSI driver, the kind this board needs, is released. The random-number row also needs a new check.",
+      "suggestion": "Widen the follow-up to these files and say MIPI-CSI driver where that is meant. Keep it outside this task. Some of these files require the owner at plan stage."
+    },
+    {
+      "id": "q3",
+      "severity": "low",
+      "category": "testing",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_esp-hal-1-3/plan-revision-2.json",
+      "message": "Two small gaps remain from p3 and p4. The ac-4 command compares the wallet-core tree alone, while the gate builds the whole workspace, where crates can share features. I compared both in review 1 and found no difference, but the verifier should not rely on that. The environment record names RUSTFLAGS but not CARGO_ENCODED_RUSTFLAGS, CARGO_BUILD_*, CARGO_TARGET_*_RUSTFLAGS or RUSTC_WRAPPER, which can also change a build.",
+      "suggestion": "The verifier should also compare wallet-core package features in the workspace tree, and record the names of all set variables that start with ESP_, CARGO_ or RUST. CARGO_TARGET_DIR is expected. Record names only where a value could be private."
+    },
+    {
+      "id": "q4",
+      "severity": "low",
+      "category": "policy",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_esp-hal-1-3/plan-revision-2.json",
+      "message": "The approval entry is right that the owner must approve at plan stage, but it does not say when or where. gate check counts only an unedited pull request comment by the owner that names plan_esp-hal-1-3-2, and it lapses after 72 hours. No pull request for this change exists yet. The merge gate does not check plan approval, so nothing automatic will notice if it is skipped. The stated cause is also slightly off: the gate fires because the check step has no files_touched at all.",
+      "suggestion": "Order the work as: owner commits, pull request opens, owner approves this plan there, then code review starts. Run the awaiting_approval to in_progress gate with --pr and keep its output. An approval naming plan_esp-hal-1-3-1 would not count."
+    },
+    {
+      "id": "p1",
+      "severity": "medium",
+      "category": "policy",
+      "blocking": false,
+      "rule": "AGENTS.md roles: a planner may never implement its own plan",
+      "message": "Still open from review 1 and correctly disclosed. The plan was written after the work by the agent that did the work, and task.status is in_progress before the plan-stage approval. A revision cannot repair this. Revision 2 now also says that the owner approval comes after the implementation.",
+      "suggestion": "The owner should accept this knowingly when approving the plan. Keep the three later reviews in separate sessions with other producer names, and do not repeat this order."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true
+  },
+  "overseer_note": "I recommend approving this revised plan. This is advice. Your approval of the plan and your later merge decision are separate, and both are yours.\n\nWhat changed: only the paperwork. The code is exactly what I reviewed before. The new version answers most of my earlier comments. It gives the final checker a full list of checks, says plainly that the signing code has never run on the chip, and tells you that your approval of the plan is needed.\n\nYou have a real choice between two updates. The small one, esp-hal 1.2.3, works with the compiler you already had. I tried it and all 57 tests passed. The larger one, 1.3.0, is what this plan proposes. Nothing in your firmware needs it today.\n\nThe plan says 1.3.0 is better partly because it adds true random numbers for this chip, which a wallet needs to create keys. That is true, but incomplete. The feature is in a part of the library marked unstable, meaning its authors may still change it. This plan keeps that part switched off. Using it later will need another change, more packages and another review. 1.3.0 is a step towards it, not the finished feature. I still think 1.3.0 is a reasonable choice, because changing the compiler is easier now than after the signing code runs on a device. If you want the smallest change, 1.2.3 is a sound answer too.\n\nThe plan was still written after the work, by the same agent. Nothing can undo that, so please approve only if you accept it.\n\nNext: if you agree, commit the change and have a pull request opened. Then post your plan approval there, naming plan_esp-hal-1-3-2. Separate agents do the code review, security audit and final checks before you decide on the merge.",
+  "annotations": {
+    "task_sha256": "1d57d0ccea5d231e1a0318f7699461d1d0106e49e06eed985f9f764940ffa423",
+    "plan_revision_2_sha256": "cf6b105ea2e2ad3fb802a5f028e5bc109ad53bc0f42b75f234287f66b756d4a0",
+    "plan_1_sha256": "e04276a7aab37a9f4a3da70e07abcdf85b15b40470eea91cef7919cfc959fe34",
+    "review_1_sha256": "13c76099871153413fc8b5b88ba4f08dd6b1b97e268cc6517eca58ab65435db7",
+    "snapshot": "local-only, uncommitted. subject.sha is the base HEAD only. SHA-256 of git diff for the nine tracked files is 11d0bd752199a0bd885b4ccdb64d5f1c2d2a3cf4c1f5b4d34e6b20682a187078, the same as in review 1.",
+    "earlier_findings": "p1 open, disclosed. p2 resolved in the plan: stated as a remaining risk and given to the security auditor; the risk itself remains. p3 mostly resolved, see q3. p4 resolved for this task, see q3 for more variable names; pinning the settings before flashing is not recorded as a follow-up. p5 resolved. p6 partly resolved, see q2. p7 resolved, but see q1 for the reason given. p8 resolved: all eleven advisories are listed. p9 passed to the code reviewer and not yet closed. p10 resolved in substance, see q4.",
+    "checked_esp_hal_1_2_3": "Base tree with p4-link set to =1.2.3, rustc 1.97.0, empty target directory: unchanged gate exit 0, 57 tests. The lock differs only in the esp-hal version and checksum. Its manifest declares Rust 1.95.0 and ld/esp32p4/linkall.x is present.",
+    "checked_trng": "src/soc/esp32p4/trng.rs exists in 1.3.0 and not in 1.2.2 or 1.2.3; the upstream changelog lists P4 TRNG support under 1.3.0. Import trials were made on a temporary copy with rustc 1.100.1. They show that the code compiles, not that it works.",
+    "checked_p4_fixes": "The Fixed section for 1.3.0 in the upstream changelog has 19 lines that name the P4, so many P4 fixes is fair. One of them, analog pins above GPIO32, is also in 1.2.3. The new opt-level 2 or 3 requirement for flash and sleep is met by the release profile default.",
+    "not_checked": "TRNG correctness or randomness, any hardware or boot, constant-time behaviour, full source audit of new packages, hosted CI, and the owner conversation. Builds of the candidate were not repeated in full because its diff hash is unchanged since review 1.",
+    "tool_failures": "One trial build with unstable enabled stopped because --locked refused to change the temporary lock; it passed without --locked. A local changelog lookup failed because the crate does not ship one, so I read the upstream file at tag esp-hal-v1.3.0. The shell printed the known dump_bash_state line. No denials.",
+    "model_basis": "Model name comes from the session context and was not independently verified. The author records the same model, so this review is independent by session and producer, not by model."
+  }
+}

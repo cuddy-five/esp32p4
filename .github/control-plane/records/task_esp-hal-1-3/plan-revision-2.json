@@ -1,0 +1,165 @@
+{
+  "contract": "plan",
+  "schema_version": "1.0.0",
+  "id": "plan_esp-hal-1-3-2",
+  "created_at": "2027-01-01T23:38:11.365Z",
+  "producer": {
+    "kind": "agent",
+    "role": "planner",
+    "name": "grok-build/esp-hal-1-3-author",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3",
+    "parent_id": "task_esp-hal-1-3"
+  },
+  "task_id": "task_esp-hal-1-3",
+  "status": "proposed",
+  "summary": "Replace PR #60 with one change that raises the compiler, esp-hal and the crate that now owns the linker layout together, and adapts the six test lines Clippy 1.100 rejects. A compiler-only change would need its own full review round and would still leave #60 failing at the link step.",
+  "steps": [
+    {
+      "id": "toolchain",
+      "kind": "configure",
+      "role": "implementer",
+      "description": "Pin Rust 1.100.1, the patch release of the minimum esp-hal 1.3.0 accepts, and set rust-version to 1.100.",
+      "files_touched": [
+        "firmware/rust-toolchain.toml",
+        "firmware/Cargo.toml"
+      ],
+      "risk": "medium",
+      "reversible": true
+    },
+    {
+      "id": "dependencies",
+      "kind": "configure",
+      "role": "implementer",
+      "description": "Start from the lock in PR #60 at c8adbd8f84757258e1e6fe907d323dfece15fe26. Pin esp-hal =1.3.0. Add esp-bootloader-esp-idf =0.7.0 for linkall.x, referenced from main.rs with an unnamed import and without its descriptor macro. Move esp-rom-sys to 0.1.6 so that one esp32p4 register crate (0.5.0) remains instead of two.",
+      "depends_on": [
+        "toolchain"
+      ],
+      "files_touched": [
+        "firmware/Cargo.lock",
+        "firmware/p4-link/Cargo.toml",
+        "firmware/p4-link/src/main.rs"
+      ],
+      "risk": "medium",
+      "reversible": true,
+      "tests": [
+        "cargo metadata --locked",
+        "cargo tree --locked -p wallet-core -e normal,features --target riscv32imafc-unknown-none-elf, compared with the base"
+      ]
+    },
+    {
+      "id": "lints",
+      "kind": "refactor",
+      "role": "implementer",
+      "description": "Replace the six constant-size chunks_exact and chunks_exact_mut calls in the wallet-core tests with as_chunks and as_chunks_mut. Both forms ignore a trailing remainder. Add no allow attribute.",
+      "depends_on": [
+        "toolchain"
+      ],
+      "files_touched": [
+        "firmware/wallet-core/tests/origin.rs",
+        "firmware/wallet-core/tests/ownership.rs",
+        "firmware/wallet-core/tests/psbt_policy.rs",
+        "firmware/wallet-core/tests/psbt_vectors.rs"
+      ],
+      "risk": "low",
+      "reversible": true
+    },
+    {
+      "id": "check",
+      "kind": "test",
+      "role": "implementer",
+      "description": "Run the unchanged gate from an empty target directory, target Clippy, the vector checker and the ELF inspection. After the owner commits the code, record evidence and a handoff for that commit.",
+      "depends_on": [
+        "dependencies",
+        "lints"
+      ],
+      "tests": [
+        "bash scripts/gates/firmware-check.sh",
+        "From firmware/: cargo clippy --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf -- -D warnings",
+        "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+        "git diff --check",
+        "Record that no ESP_*, RUSTFLAGS or CARGO_PROFILE_* variable and no extra Cargo configuration was set"
+      ]
+    },
+    {
+      "id": "code-review",
+      "kind": "verify",
+      "role": "reviewer",
+      "description": "In a fresh session, check the exact commit against ac-1 to ac-7. Confirm why .data is no longer marked writable in the ELF.",
+      "depends_on": [
+        "check"
+      ]
+    },
+    {
+      "id": "security-review",
+      "kind": "verify",
+      "role": "security_auditor",
+      "description": "In a different fresh session, audit the lock delta, new build scripts and procedural macros, startup path, linked code and memory layout at the same commit. Address the change of code generator from LLVM 22 to LLVM 23 for the signing code, whose chip build is compiled but never run, and all eleven advisories listed in the open question.",
+      "depends_on": [
+        "check"
+      ]
+    },
+    {
+      "id": "verification",
+      "kind": "verify",
+      "role": "verifier",
+      "description": "After both reviews approve, a third fresh session reruns the checks from empty output and records its own evidence and verification review.",
+      "depends_on": [
+        "code-review",
+        "security-review"
+      ],
+      "tests": [
+        "bash scripts/gates/firmware-check.sh, from an empty target directory with the environment recorded as in the check step",
+        "From firmware/: cargo clippy --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf -- -D warnings",
+        "ac-3: compare every firmware/Cargo.lock checksum and yanked flag with the live crates.io index, and query advisories for every locked version",
+        "ac-4: git diff --exit-code on firmware/wallet-core/src and firmware/wallet-core/Cargo.toml against the base, and cargo tree --locked -p wallet-core -e normal,features --target riscv32imafc-unknown-none-elf at the base and at the commit, with no difference",
+        "ac-5: python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+        "ac-7: sha256sum, then readelf -W -h -S -l -r -s, on the p4-link ELF from the gate workspace build, checked against the linker map of the same build",
+        "npm test",
+        "npm run validate:examples",
+        "node src/cli.js policy check",
+        "git diff --check origin/main...<CODE_SHA>"
+      ]
+    }
+  ],
+  "assumptions": [
+    "The task and plan were written after the implementation, by the same agent that made the change. AGENTS.md says a planner does not implement its own plan. The owner directed this work in conversation; the plan reviewer should judge the plan on its merits and may object to the order.",
+    "esp-hal 1.3.0 ships only hal-defaults.x and layout fragments. Its ld/README.md says the memory layout belongs to the bootloader support crate. In a trial with a nightly compiler, main linked and #60 failed with \"cannot find linker script linkall.x\".",
+    "plan_p4-hp-link-2 left out esp-bootloader-esp-idf 0.6.0 because its esp32p4 feature pulled in esp-storage and esp-hal/unstable. Version 0.7.0 removed both, according to its changelog, and the resolved tree agrees.",
+    "esp-bootloader-direct-boot 0.1.0 is the alternative source of linkall.x. It requires esp-hal unstable features, so it was not chosen.",
+    "The link still assumes an ESP-IDF second-stage loader and a 256 KiB L2 cache. A link proves neither boot nor radio isolation.",
+    "esp-hal 1.2.3 is the smaller alternative. It declares Rust 1.95, still ships linkall.x, and in an author trial passed the full gate on Rust 1.97.0 with only the version and checksum changed. 1.3.0 is proposed because it adds true random number generator support for the ESP32-P4 and many P4 fixes, and because the compiler is cheaper to change before signing code runs on a device. Nothing in the firmware today needs 1.3.0. It has no MIPI-CSI driver, so it does not provide the planned camera path. The owner chooses.",
+    "Remaining risk: no check in this repository runs or inspects the chip build of the signing code, including for constant-time behaviour. This was already so on main. It needs a target-side check before that code handles a secret on a device.",
+    "Follow-up outside this scope: after the merge, the esp-hal and Rust version row in .github/skills/device-references/references/chip-esp32-p4.md is stale. That file is being edited on docs/esp32p4-v32-errata, so the update belongs there or after it."
+  ],
+  "open_questions": [
+    {
+      "question": "Should this task also raise heapless to 0.9.4 and serde, serde_core and serde_derive to 1.0.230? heapless 0.9.3 has nine RustSec unsoundness advisories (RUSTSEC-2026-0574 to 0582) and the locked serde versions are withdrawn from crates.io. Two build-time crates are also listed as unmaintained, paste 1.0.15 (RUSTSEC-2024-0436) and unsafe-libyaml 0.2.11 (RUSTSEC-2024-0449), with no replacement chosen. All are already on main.",
+      "blocking": false,
+      "default_if_unanswered": "No. Leave them for a separate dependency change."
+    }
+  ],
+  "verification_strategy": "Judge the exact commit. Compare the lock with the base and the live crates.io index, build from an empty target directory on 1.100.1, compare the wallet-core tree with the base, and inspect the ELF with its map. In the new ELF .data is not marked writable, while on main it is. Reviewers should decide whether that matters for a loader. Hosted checks must also pass on the pull request.",
+  "rollback_strategy": "Revert the code commit. That restores Rust 1.97.0, esp-hal 1.2.2 and the previous lock together. No device or stored state is involved.",
+  "approvals_required": [
+    {
+      "approver": "reviewer",
+      "reason": "Independent plan review."
+    },
+    {
+      "approver": "human",
+      "reason": "Plan stage: the gate requires the owner to approve this plan, because the check step writes records and lists no firmware files. The approval comes after the implementation, which the owner directed in conversation. Merge stage: the owner decides on the final head."
+    }
+  ],
+  "annotations": {
+    "base_sha": "01855195e23fed0a2fb86184fefee31143a77720",
+    "local_result": "Uncommitted tree, 2027-01-01, devbox. Gate exit 0 on rustc 1.100.1 (20ddd0171) from an empty target directory with 57 tests passed. Target Clippy passed. Vector checker reported no mismatch. These are author runs, not verification.",
+    "elf": "sha256 584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615 from the gate workspace build. Entry 0x40001dd2, no undefined symbols or relocations, RAM 0x4ff40000 to 0x4ffadfc0. The hash depends on the build command and can depend on the checkout path.",
+    "lock": "166 to 171 registry packages. All checksums matched the live index on 2027-01-01. heapless 0.8.0 and the withdrawn pin-project-lite 0.2.17 are gone.",
+    "model_basis": "Model name comes from the session context and was not independently verified.",
+    "revision": "Addresses plan review 1 findings p2, p3, p4, p5, p6, p7, p8 and p10. p1 stays as disclosed. p9 goes to the code reviewer."
+  },
+  "supersedes": "plan_esp-hal-1-3-1"
+}

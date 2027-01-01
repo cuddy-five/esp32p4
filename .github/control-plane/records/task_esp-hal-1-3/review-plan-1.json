@@ -1,0 +1,134 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_esp-hal-1-3-plan-1",
+  "created_at": "2027-01-01T23:37:22.082Z",
+  "producer": {
+    "kind": "agent",
+    "role": "reviewer",
+    "name": "grok-build/esp-hal-1-3-plan-reviewer",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3",
+    "parent_id": "plan_esp-hal-1-3-1"
+  },
+  "task_id": "task_esp-hal-1-3",
+  "plan_id": "plan_esp-hal-1-3-1",
+  "subject": {
+    "sha": "01855195e23fed0a2fb86184fefee31143a77720"
+  },
+  "review_kind": "plan",
+  "verdict": "approve_with_comments",
+  "confidence": 0.85,
+  "summary": "The plan fits the intent, its central technical claims are true, and the uncommitted diff matches it and stays inside allowed_paths. Nothing found makes the plan unsafe to proceed to commit and independent review. Four medium findings should be handled: the repository gate sends this plan to the owner for approval, which the plan does not say; the plan was written after the change by the agent that made it, the compiler's effect on the signing code for the P4 is untested, and the verifier's command list leaves out checks that ac-3, ac-4 and ac-7 need. Medium risk is defensible: policy requires the same three reviews at medium and high. The risk level alone asks for no owner plan approval, but the plan as written triggers one (p10). The open question is correctly non-blocking.",
+  "findings": [
+    {
+      "id": "p1",
+      "severity": "medium",
+      "category": "policy",
+      "blocking": false,
+      "rule": "AGENTS.md roles: a planner may never implement its own plan",
+      "message": "The plan was written after the implementation, by the agent that made the change. That breaks the planner rule, and task.status was already in_progress before any plan review, although planning to in_progress requires plan_reviewed. This does not block: the plan discloses it, the change is uncommitted, reversible and never ran on a device, and I checked the claims against sources and builds instead of relying on the author. A new plan by another agent would have to describe the same diff. What was lost is the chance to question the approach before the work was done. The gate does not detect this order.",
+      "suggestion": "Tell the owner plainly in the pull request. Keep code review, security audit and verification in separate fresh sessions with other producer names. Do not treat this as a precedent for firmware work."
+    },
+    {
+      "id": "p2",
+      "severity": "medium",
+      "category": "testing",
+      "blocking": false,
+      "path": "firmware/rust-toolchain.toml",
+      "message": "The compiler change is larger than the plan says. Rust 1.97.0 uses LLVM 22.1.6 and 1.100.1 uses LLVM 23.1.5, so the signing code gets a new major code generator. The 57 tests run on the x86-64 host only. The gate compiles wallet-core for riscv32imafc but never runs or inspects that code, and the inspected ELF contains no wallet code. No listed check can show whether the P4 machine code is still correct or still runs in constant time. The gap existed before this change and no device runs the code today.",
+      "suggestion": "State this as a remaining risk in the handoff and pull request. Ask the security auditor to address it. Require a target-side check of the signing code before it first handles a secret on a device."
+    },
+    {
+      "id": "p3",
+      "severity": "medium",
+      "category": "testing",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_esp-hal-1-3/plan.json",
+      "message": "The verifier's list names every check step command plus three repository checks. It omits the wallet-core tree comparison for ac-4, which sits in the dependencies step, and gives no commands for the lock and index comparison (ac-3) or the ELF and map inspection (ac-7). The verification strategy mentions all of them in prose, so the intent is there, but a verifier who follows the list could miss them.",
+      "suggestion": "The verifier should record: the cargo tree comparison against the base, both for -p wallet-core and for the workspace build; lock checksums and yanked flags against the live index; an advisory query; and readelf -W -h -S -l -r -s plus the linker map for the gate-built ELF. No new plan is needed if the evidence includes these."
+    },
+    {
+      "id": "p4",
+      "severity": "low",
+      "category": "testing",
+      "blocking": false,
+      "path": "firmware/p4-link/Cargo.toml",
+      "message": "The plan does not say that environment variables can change the memory layout. With ESP_HAL_CONFIG_L2_CACHE_SIZE=128KB the locked build still succeeds and RAM starts at 0x4ff20000 instead of 0x4ff40000. The gate neither clears nor records such variables. This also applied before the change.",
+      "suggestion": "Record in the evidence that no ESP_* variable, RUSTFLAGS or extra Cargo config was set. Pin these settings in a separate task before anything is flashed."
+    },
+    {
+      "id": "p5",
+      "severity": "low",
+      "category": "testing",
+      "blocking": false,
+      "message": "The plan says the ELF hash can depend on the checkout path. It also depends on the build command. The gate's --workspace build gave 58438942..., which matches the plan. Building only -p p4-link from the same tree gave 725ea180.... Only .symtab and .strtab differ, and every loaded section is identical. On the base both commands give the same hash.",
+      "suggestion": "Compare hashes only from the gate's workspace build, and name that command beside the hash."
+    },
+    {
+      "id": "p6",
+      "severity": "low",
+      "category": "documentation",
+      "blocking": false,
+      "path": ".github/skills/device-references/references/chip-esp32-p4.md",
+      "line": 114,
+      "message": "After the merge this row is stale: it names esp-hal 1.2.2 as the newest release, minimum Rust 1.95.0, and a workspace pin of 1.97.0. Other rows that cite the 1.2.0 documentation need a new check. The task forbids .github/** and docs/**, and the plan names no follow-up. experiments/signing-crates still selects 1.97.0, which is a separate workspace and can stay.",
+      "suggestion": "Record a follow-up documentation change and coordinate it with the work already editing this file on docs/esp32p4-v32-errata. Do not widen this task."
+    },
+    {
+      "id": "p7",
+      "severity": "low",
+      "category": "maintainability",
+      "blocking": false,
+      "message": "The plan does not record the smaller alternative. esp-hal 1.2.3 (2026-11-26) still ships linkall.x and declares Rust 1.95.0, so it should not need a compiler change. I did not build it. In the other direction, 1.3.0 adds a parallel camera driver for the P4 but contains no MIPI-CSI driver, which is the interface this project plans to use.",
+      "suggestion": "Give the owner one sentence on why 1.3.0 is preferred to 1.2.3, so that the merge decision includes that choice."
+    },
+    {
+      "id": "p8",
+      "severity": "low",
+      "category": "dependency",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "message": "The open question lists the nine heapless advisories and the withdrawn serde crates but omits two notices for unmaintained crates: paste 1.0.15 (RUSTSEC-2024-0436) and unsafe-libyaml 0.2.11 (RUSTSEC-2024-0449). Both are already on main and are used only at build time. The query returned no advisory for a package this change adds.",
+      "suggestion": "List all eleven in the security review. Non-blocking is right for the open question, but the follow-up should be real: heapless 0.9.4 and serde 1.0.230 are available."
+    },
+    {
+      "id": "p9",
+      "severity": "info",
+      "category": "correctness",
+      "blocking": false,
+      "message": "The plan leaves the .data flag for reviewers. I found a harmless cause. On main, .data held one writable variable, DEBUGGER_LOCK. In the new build that variable is in .bss, which is writable, and .data holds only constants and switch tables, so the linker marks it read-only. Its address range is still RAM. The .stack section was already marked read-only on main. My understanding is that the ESP-IDF image format stores segment addresses and lengths, not these flags; I did not check that against a loader.",
+      "suggestion": "The code reviewer should confirm this on the committed build. Check it again if a later change uses a loader that applies ELF permissions."
+    },
+    {
+      "id": "p10",
+      "severity": "medium",
+      "category": "policy",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_esp-hal-1-3/plan.json",
+      "message": "The plan needs the owner to approve it before planning to in_progress can pass, and approvals_required does not say so; it lists the owner only for the merge. gate check for that transition exits 2: approval_not_required fails because the check step is a test step with no files_touched, and the gate sends any such plan to a human. Medium risk and the firmware paths alone would not require it. This does not block my verdict, because it decides who must also agree and is not a fault in the technical approach. The merge transition does not use this gate, so a passing merge gate would not reveal that the step was skipped.",
+      "suggestion": "Simplest: the owner reads the plan and this review and, if they agree, records the plan approval on the pull request in the form docs/runbooks/overseer.md gives. Only the owner may write it. The alternative is a corrected plan, which needs a new plan review. In trials on temporary copies, listing the records directory the step writes to still required the owner, through control_plane_self. Listing a firmware file or relabelling the step as verify passed, but both would misdescribe a step that writes records, so I do not recommend them."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true
+  },
+  "overseer_note": "I recommend going ahead. This is advice, not permission to merge.\n\nWhat this does: esp-hal is the library that lets Rust code use the ESP32-P4's hardware. Its new version needs a newer Rust compiler and has moved the file that says where code sits in memory into a companion package. Dependabot's pull request #60 changed only the library, so it cannot build. This plan changes all the parts together.\n\nI did not take the author's word for it. I ran the project's firmware checks on the old and new versions and both passed with 57 tests. I confirmed that the build fails without the companion package, that all 171 downloaded packages match the public registry, and that the wallet library's own code and dependencies are unchanged. The edited test lines do the same job as before.\n\nFour things to know. First, the plan was written after the work, by the same agent that did the work. Your rules say that should not happen. The plan admits it, and I do not think it is a reason to stop, because the change is easy to undo and others still have to check it. Second, the new compiler also builds the signing code. The tests show that code works on a PC; nobody has tested it on the board. That was already true, but it must be done before real keys are used. Third, the final checker needs a fuller list of checks than the plan gives, and I have written down what to add. Fourth, the repository check asks for your approval of this plan as well as your later merge decision, because one step does not list the files it writes. The plan does not mention this.\n\nYour choices: approve the plan yourself, which I suggest, or ask for a corrected plan, which would need another review. You can also ask why the smaller update, esp-hal 1.2.3, was not chosen; it should not need a new compiler. Next, you decide whether to commit the change. Separate agents then do the code review, security audit and verification before your merge decision.",
+  "annotations": {
+    "task_sha256": "1d57d0ccea5d231e1a0318f7699461d1d0106e49e06eed985f9f764940ffa423",
+    "plan_sha256": "e04276a7aab37a9f4a3da70e07abcdf85b15b40470eea91cef7919cfc959fe34",
+    "snapshot": "local-only, uncommitted. subject.sha is the base HEAD only. SHA-256 of the output of git diff for the nine tracked files: 11d0bd752199a0bd885b4ccdb64d5f1c2d2a3cf4c1f5b4d34e6b20682a187078. Any later edit makes this review stale for the diff.",
+    "checked_sources": "linkall.x is in esp-hal 1.2.2 and 1.2.3 under ld/esp32p4 and absent from 1.3.0; esp-bootloader-esp-idf 0.7.0 and esp-bootloader-direct-boot 0.1.0 supply it. esp-hal 1.3.0, both bootloader crates and esp-rom-sys 0.1.6 declare Rust 1.100.0. Direct-boot enables esp-hal/requires-unstable, whose build script refuses to build without unstable. In the resolved tree the esp-idf crate enables neither esp-hal/unstable nor its own unstable-hal, and the lock has no esp-storage or embedded-storage. Upstream changelogs agree.",
+    "checked_tests": "All six edited sites. The 1.100.1 source of as_chunks and as_chunks_mut rounds down and returns the remainder separately, as chunks_exact does; the chunk order and the .get_mut(level) index are the same. Negative control: the base tests on 1.100.1 fail Clippy at exactly these six places.",
+    "checked_build": "Gate from an empty target directory: candidate on rustc 1.100.1 exit 0 with 57 tests, base on 1.97.0 exit 0 with 57 tests. Target Clippy for p4-link exit 0. Vector checker 166 of 166. git diff --check clean. Negative control: esp-hal 1.3.0 without the bootloader crate fails with cannot find linker script linkall.x.",
+    "checked_lock": "166 to 171 registry packages, all from crates.io, no checksum mismatch with the live index. Yanked: serde, serde_core and serde_derive 1.0.229, all in the base. The crate owner yanked serde 1.0.229 on 2026-12-08, the day 1.0.230 came out, with no message. OSV returned 11 advisories, all on packages in the base.",
+    "checked_wallet_tree": "cargo tree for wallet-core on riscv32imafc is identical to the base. Each wallet-core package also has the same features in the workspace build, so the new crates do not change them through feature sharing.",
+    "checked_elf": "Gate-built SHA-256 584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615, entry 0x40001dd2, no relocations or undefined symbols, RAM 0x4ff40000 to 0x4ffadfc0, no .flash.appdesc section. The map names only core, esp32p4, esp_bootloader_esp_idf (7 bytes of non-loaded metadata), esp_hal, esp_riscv_rt, esp_sync and riscv_rt.",
+    "not_checked": "Full source or security audit of the new packages and startup code, disassembly of the startup path, constant-time behaviour, a loader or boot, any hardware, hosted CI for this change, esp-hal 1.2.3 builds, and the author's nightly trial. Statements about the owner's instructions in conversation are the author's claims.",
+    "tool_failures": "One policy stages call failed because node_modules was absent; it passed after the temporary symlink, which was removed. The shell printed the known dump_bash_state line. No denials.",
+    "model_basis": "Model name comes from the session context and was not independently verified. The author records the same model, so this review is independent by session and producer, not by model.",
+    "checked_gate": "gate check --from planning --to in_progress with the task, plan and this review exits 2: plan_valid, plan_reviewed and no_open_escalation pass, approval_not_required fails (steps check list no files_touched). The rule is needsHumanAtPlan in src/lib/gates.js. policy stages looks only at risk, tags and paths and reports merge only, so it does not show this."
+  }
+}
