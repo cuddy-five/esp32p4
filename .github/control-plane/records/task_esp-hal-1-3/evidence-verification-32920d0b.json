@@ -1,0 +1,113 @@
+{
+  "contract": "evidence",
+  "schema_version": "1.0.0",
+  "id": "evidence_54067fcdc5814ac7a4d88a2095d2d0e4",
+  "created_at": "2027-01-02T00:18:28.325Z",
+  "collected_at": "2027-01-02T00:18:28.325Z",
+  "producer": {
+    "kind": "agent",
+    "name": "grok-build/esp-hal-1-3-verifier",
+    "role": "verifier",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3",
+    "parent_id": "task_esp-hal-1-3"
+  },
+  "task_id": "task_esp-hal-1-3",
+  "subject": {
+    "repository": {
+      "owner": "cuddy-five",
+      "name": "esp32p4",
+      "default_branch": "main"
+    },
+    "sha": "32920d0be5f5b2a6888baa94f01b5482453fa69a"
+  },
+  "checks": [
+    {
+      "name": "bash scripts/gates/firmware-check.sh",
+      "conclusion": "success",
+      "duration_seconds": 82.2,
+      "required": true
+    },
+    {
+      "name": "cd firmware && cargo clippy --locked --release -p p4-link --bin p4-link --target riscv32imafc-unknown-none-elf -- -D warnings",
+      "conclusion": "success",
+      "duration_seconds": 26.4,
+      "required": true
+    },
+    {
+      "name": "python3 .github/skills/device-references/scripts/unified_sighash_check.py firmware/wallet-core/tests/data/unified_sighash.json",
+      "conclusion": "success",
+      "duration_seconds": 0.1,
+      "required": true
+    },
+    {
+      "name": "git diff --exit-code origin/main...32920d0be5f5b2a6888baa94f01b5482453fa69a -- firmware/wallet-core/src firmware/wallet-core/Cargo.toml firmware/wallet-core/tests/data",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    },
+    {
+      "name": "npm test",
+      "conclusion": "success",
+      "duration_seconds": 27.1,
+      "required": true
+    },
+    {
+      "name": "npm run validate:examples",
+      "conclusion": "success",
+      "duration_seconds": 0.9,
+      "required": true
+    },
+    {
+      "name": "node src/cli.js policy check",
+      "conclusion": "success",
+      "duration_seconds": 0.3,
+      "required": true
+    },
+    {
+      "name": "git diff --check origin/main...32920d0be5f5b2a6888baa94f01b5482453fa69a",
+      "conclusion": "success",
+      "duration_seconds": 0,
+      "required": true
+    }
+  ],
+  "diff": {
+    "base_sha": "01855195e23fed0a2fb86184fefee31143a77720",
+    "files_changed": 9,
+    "additions": 212,
+    "deletions": 135,
+    "paths": [
+      "firmware/Cargo.lock",
+      "firmware/Cargo.toml",
+      "firmware/p4-link/Cargo.toml",
+      "firmware/p4-link/src/main.rs",
+      "firmware/rust-toolchain.toml",
+      "firmware/wallet-core/tests/origin.rs",
+      "firmware/wallet-core/tests/ownership.rs",
+      "firmware/wallet-core/tests/psbt_policy.rs",
+      "firmware/wallet-core/tests/psbt_vectors.rs"
+    ],
+    "out_of_scope_paths": []
+  },
+  "policy_results": [
+    {
+      "policy": "scope.paths",
+      "outcome": "pass",
+      "evaluated_by": "grok-build/esp-hal-1-3-verifier"
+    },
+    {
+      "policy": "budget.ceiling",
+      "outcome": "pass",
+      "details": "within ceiling",
+      "evaluated_by": "grok-build/esp-hal-1-3-verifier"
+    },
+    {
+      "policy": "review.domains",
+      "outcome": "pass",
+      "details": "Covered: firmware (role: reviewer, security_role: security_auditor). Mapping is not proof of completed reviews.",
+      "evaluated_by": "grok-build/esp-hal-1-3-verifier"
+    }
+  ]
+}

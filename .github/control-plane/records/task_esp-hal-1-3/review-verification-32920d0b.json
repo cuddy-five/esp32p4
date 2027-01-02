@@ -1,0 +1,170 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_esp-hal-1-3-verification-32920d0b",
+  "created_at": "2027-01-02T00:24:26Z",
+  "producer": {
+    "kind": "agent",
+    "role": "verifier",
+    "name": "grok-build/esp-hal-1-3-verifier",
+    "model": "Grok 4.7"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3",
+    "parent_id": "handoff_esp-hal-1-3-impl-32920d0b"
+  },
+  "task_id": "task_esp-hal-1-3",
+  "plan_id": "plan_esp-hal-1-3-2",
+  "evidence_id": "evidence_54067fcdc5814ac7a4d88a2095d2d0e4",
+  "subject": {
+    "sha": "32920d0be5f5b2a6888baa94f01b5482453fa69a",
+    "pull_request": {
+      "number": 61,
+      "url": "https://github.com/cuddy-five/esp32p4/pull/61",
+      "head_ref": "firmware/esp-hal-1.3.0",
+      "head_sha": "aef40e2c61ee095e7cc94be9b9eee54cc1187d00",
+      "base_ref": "main",
+      "base_sha": "01855195e23fed0a2fb86184fefee31143a77720"
+    }
+  },
+  "review_kind": "verification",
+  "verdict": "approve_with_comments",
+  "confidence": 0.84,
+  "summary": "Verified commit 32920d0be5f5b2a6888baa94f01b5482453fa69a against base 01855195e23fed0a2fb86184fefee31143a77720. The earlier verifier evidence file is valid for this SHA and records eight successful checks; those eight commands were not rerun. Independently confirmed: environment, lock checksums and yanked flags against index.crates.io, OSV advisories for every locked version, wallet-core chip trees and workspace features, the nine-file diff for ac-1/ac-2/ac-5, overflow-checks unchanged, no private key in wallet-core/src, ELF sha256 584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615 with map accounting, both reviews, and the unedited cuddy-five plan approval. No blocking finding. Merge remains the owner's decision.",
+  "findings": [
+    {
+      "id": "v1",
+      "severity": "low",
+      "category": "dependency",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "message": "Live index.crates.io marks serde, serde_core and serde_derive 1.0.229 as yanked. OSV reports heapless 0.9.3 as RUSTSEC-2026-0574 through RUSTSEC-2026-0582, paste 1.0.15 as RUSTSEC-2024-0436, and unsafe-libyaml 0.2.11 as RUSTSEC-2024-0449. These notices were already on the base lock, except heapless 0.8.0 which this change removes. The linked map contains none of heapless, paste or unsafe-libyaml.",
+      "suggestion": "Leave the yanked and advised crates for the separate dependency change named in the plan."
+    },
+    {
+      "id": "v2",
+      "severity": "info",
+      "category": "correctness",
+      "blocking": false,
+      "path": "firmware/p4-link/src/main.rs",
+      "message": "In the gate workspace ELF, .data is 0x6c bytes, flagged AM, and sits in a read-only LOAD segment. The map inputs are core switch tables and merged constant strings and digit tables. The only writable RAM datum is DEBUGGER_LOCK in .bss. This matches the code review explanation of plan finding p9. Loader behaviour on a board was not tested.",
+      "suggestion": "Recheck section flags if later firmware adds initialised writable data."
+    },
+    {
+      "id": "v3",
+      "severity": "info",
+      "category": "testing",
+      "blocking": false,
+      "message": "The eight evidence checks were collected by an earlier verifier session. This session validated that file and did not rerun those commands. ac-6 therefore rests on that evidence, not on a fresh gate or Clippy run in this session.",
+      "suggestion": "Treat the evidence file as the record of those eight commands. A later session can rerun them if the owner wants a fresh run."
+    },
+    {
+      "id": "v4",
+      "severity": "info",
+      "category": "security",
+      "blocking": false,
+      "path": "firmware/Cargo.toml",
+      "line": 26,
+      "message": "overflow-checks remains true in the release profile, identical to the base. The security auditor reported that this setting makes k256 arithmetic branch on secret-derived carries on RV32, equally under both compilers. This session did not repeat that emulation. wallet-core/src still holds no private key.",
+      "suggestion": "Keep the auditor's requirement: fix and test constant-time behaviour before any private-key code is merged."
+    },
+    {
+      "id": "v5",
+      "severity": "info",
+      "category": "documentation",
+      "blocking": false,
+      "message": "The code and security reviews name subject SHA 32920d0b, but their recorded pull-request head is 274697761ea2f190647161eaa6c217fdc651482e. The live PR head is now aef40e2c61ee095e7cc94be9b9eee54cc1187d00 after later records-only commits. The reviews still bind the code commit under verification.",
+      "suggestion": "No code change. The owner's merge approval, when given, must name the live head."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "Toolchain 1.100.1, rust-version 1.100; components, target, lints, clippy.toml, release profile and gate script unchanged",
+      "criterion_id": "ac-1",
+      "satisfied": true,
+      "notes": "Diff of firmware/rust-toolchain.toml and firmware/Cargo.toml changes only channel 1.97.0 to 1.100.1 and rust-version 1.97 to 1.100. firmware/clippy.toml, firmware/p4-link/build.rs and scripts/gates/firmware-check.sh have no diff. Release overflow-checks remains true."
+    },
+    {
+      "item": "esp-hal =1.3.0 with previous features; only esp-bootloader-esp-idf =0.7.0 added; no unstable or esp-storage",
+      "criterion_id": "ac-2",
+      "satisfied": true,
+      "notes": "p4-link Cargo.toml pins esp-hal =1.3.0 with default-features false and features esp32p4, rt, exception-handler, and adds esp-bootloader-esp-idf =0.7.0 with default-features false and esp32p4. Resolved bootloader features are esp-rom-sys and esp32p4. Resolved esp-hal features are __ethernet, __sdmmc, __usb_otg, critical-section, esp32p4, exception-handler, rt. Cargo.lock has no unstable, esp-storage or embedded-storage package names. main.rs adds only an unnamed import of the bootloader crate."
+    },
+    {
+      "item": "Registry packages from crates.io, live checksums, yanked flags, advisories, lock delta",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "Re-ran the lock check: 173 packages, 171 registry, all source registry+https://github.com/rust-lang/crates.io-index. 171 of 171 checksums match https://index.crates.io. Yanked: serde, serde_core, serde_derive 1.0.229. Base registry count 166; 36 added, 31 removed. OSV query of every locked version found only the heapless, paste and unsafe-libyaml notices in v1. Spot-checked build.rs of esp-hal 1.3.0 and esp-bootloader-esp-idf 0.7.0: no process spawn or network client; bootloader script writes linker scripts under OUT_DIR and records build time. Full source review of every new crate was not repeated."
+    },
+    {
+      "item": "wallet-core src unchanged; chip dependency and feature tree equals base; workspace wallet-core features equal",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "git diff --exit-code against the base is clean for firmware/wallet-core/src, Cargo.toml and tests/data. cargo tree --locked -p wallet-core -e normal,features --target riscv32imafc-unknown-none-elf is 208 lines at base (Rust 1.97.0) and subject (Rust 1.100.1) and identical after path normalisation. Workspace feature rows for those wallet-core packages are 66 lines and identical."
+    },
+    {
+      "item": "Test edits only replace constant-size chunks_exact with as_chunks; no lint suppression or removed assertion; 57 tests and 166 vectors from evidence",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "The four test diffs replace six chunks_exact or chunks_exact_mut calls with as_chunks or as_chunks_mut, keep the remainder-dropping slice .0, and keep the surrounding asserts. No allow attribute is added. Host test count and vector checker success are taken from validated evidence evidence_54067fcdc5814ac7a4d88a2095d2d0e4; those commands were not rerun here."
+    },
+    {
+      "item": "firmware-check.sh on Rust 1.100.1 from an empty target directory, and target Clippy with warnings denied",
+      "criterion_id": "ac-6",
+      "satisfied": true,
+      "notes": "Satisfied from the validated earlier-session evidence for this SHA: bash scripts/gates/firmware-check.sh success in 82.2s, and target Clippy success in 26.4s. This session confirmed firmware/ selects rustc 1.100.1 (20ddd0171) and cargo 1.100.1, and did not rerun the gate or Clippy."
+    },
+    {
+      "item": "Static RV32IMAFC ELF, defined _start, no undefined symbols or relocations, map accounting, no wallet/network/storage/allocator/descriptor",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "sha256sum of the gate workspace p4-link ELF is 584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615, matching the recorded hash. The map paths are under /var/tmp/esphal13-verify/target-gate, so this build used that folder. readelf: ELF32 RISC-V EXEC, RVC, single-float ABI, entry 0x40001dd2 equals _start, no named UND symbols, no relocations. RAM 0x4ff40000 to 0x4ffadfc0 totals 450496 bytes: .trap 0xb10, .rwtext 0x3d4, .data 0x6c, .bss 4, .stack 0x6d06c. Map rlibs: core, esp32p4, esp_bootloader_esp_idf, esp_hal, esp_riscv_rt, esp_sync, riscv_rt, plus the p4-link object. No wallet-core, k256, allocator or app descriptor. ROM UART names appear only as fixed addresses."
+    },
+    {
+      "item": "firmware domain: no_std, no surprise heap or std",
+      "satisfied": true,
+      "notes": "p4-link is no_std on the chip cfg. The map has no allocator and no std crate. wallet-core library sources are unchanged and remain no_std."
+    },
+    {
+      "item": "firmware domain: a signing or key path must not panic",
+      "satisfied": true,
+      "notes": "This change adds no signing or private-key path. wallet-core/src is unchanged. overflow-checks remains true. The chip build of the signing crates was not run or inspected in this session."
+    },
+    {
+      "item": "firmware domain: keys and seeds must not appear in logs, Debug output, or committed tests",
+      "satisfied": true,
+      "notes": "The diff adds no logging, Debug output, key, seed or test vector data. A search of wallet-core/src found comments that the crate holds no private key, and no SecretKey, PrivateKey, SigningKey, xprv or mnemonic identifiers."
+    },
+    {
+      "item": "firmware domain: verifier wrote no firmware; crypto judgement stays with the security auditor",
+      "satisfied": true,
+      "notes": "No firmware source was edited. The auditor's RV32 signing emulation was not repeated."
+    },
+    {
+      "item": "Code and security reviews name this SHA, use producer names different from the implementer, and have no blocking findings",
+      "satisfied": true,
+      "notes": "review-code-32920d0b.json producer grok-build/esp-hal-1-3-code-reviewer, verdict approve_with_comments, subject 32920d0b, no blocking findings. review-security-32920d0b.json producer grok-build/esp-hal-1-3-security-auditor, same SHA and verdict, no blocking findings. Implementer name is grok-build/esp-hal-1-3-author. Both review files validate."
+    },
+    {
+      "item": "Plan approval comment is by cuddy-five and unedited",
+      "satisfied": true,
+      "notes": "https://github.com/cuddy-five/esp32p4/pull/61#issuecomment-8294035741 user cuddy-five, body '/approve plan task=task_esp-hal-1-3 plan=plan_esp-hal-1-3-2', created_at and updated_at both 2027-01-01T23:53:15Z."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "overseer_note": "I checked the firmware update that moves the chip program to the new compiler and chip library. The code commit is 32920d0. I did not write or review that change.\n\nWhat I confirmed myself: the compiler pin and the two dependency pins match the task; every downloaded package matches the public registry; the wallet library and its chip dependency tree are the same as on main; the six test edits only change how fixed-size chunks are walked; the built chip program has the recorded fingerprint, a defined start, no missing symbols, and no wallet, radio or storage code. The code review and the security audit both name this commit, come from different authors than the implementer, and have no blocking findings. Your plan approval comment is from your account and was not edited.\n\nAn earlier verifier session already ran the eight automated checks and saved a valid evidence file for this commit. I validated that file and did not rerun those eight commands. I also did not boot a board, and I did not repeat the auditor's simulated signing tests.\n\nA few older package warnings remain. They were already in the project. This note is advice. It is not permission to merge. That decision is yours, and it has to name the current pull-request head.",
+  "annotations": {
+    "environment": "Session PATH rustc 1.99.1 (58cf8f9c3) and cargo 1.99.1. Inside firmware/, rustc 1.100.1 (20ddd0171 2026-11-25) and cargo 1.100.1 (3acc79c0c 2026-11-05). Base tree used rustc 1.97.0 (2d8144b78). Unset: ESP_*, RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS, CARGO_BUILD_*, CARGO_PROFILE_*, RUSTC_WRAPPER, RUSTC_WORKSPACE_WRAPPER. Set: CARGO_TERM_COLOR=never; RUSTUP_AUTO_INSTALL=0 for these checks. Extra Cargo config files absent: ~/.cargo/config.toml, ~/.cargo/config, repo and firmware .cargo/config.toml and config, /usr/local/cargo/config.toml, /usr/share/cargo/config.toml. CARGO_HOME unset. Nothing installed.",
+    "evidence_reuse": "Evidence evidence_54067fcdc5814ac7a4d88a2095d2d0e4 was collected by an earlier verifier session with producer grok-build/esp-hal-1-3-verifier. This session validated it with node src/cli.js validate --kind evidence, confirmed subject SHA 32920d0be5f5b2a6888baa94f01b5482453fa69a, and did not rerun the eight recorded checks.",
+    "checks_repeated": "Repeated: environment record; lock checksums and yanked flags against index.crates.io; OSV query for every locked version; cargo tree wallet-core chip target at base and subject; workspace wallet-core features; git diff for ac-1 ac-2 ac-5; overflow-checks; wallet-core/src private-key search; sha256sum and readelf -W -h -S -l -r -s on the gate ELF against its map; .data contents; review and plan-approval confirmation. Scratch logs from the earlier session were re-derived, not trusted.",
+    "elf_sha256": "584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615",
+    "map_sha256": "0cffd6a174ed3f97ea1be9872bdb318f350a132bb95dc0d52214b55e03c072e4 for this gate map. Map hashes include build paths and are not expected to match another folder.",
+    "not_checked": "The eight evidence commands were not rerun. No board, boot, flash, radio isolation or stack high-water check. Security auditor emulation was not repeated. Chip machine code of wallet-core was not inspected. Hosted CI logs were not re-read. Live GitHub rulesets were not re-read. Full source of all 171 crates was not read. Instruction-level startup was not traced. npm test, validate:examples, policy check and git diff --check were not rerun.",
+    "clone": "Checks ran in /var/tmp/esphal13-verify/repo at 32920d0be5f5b2a6888baa94f01b5482453fa69a, with a detached base worktree at 01855195e23fed0a2fb86184fefee31143a77720. Gate ELF and map were already in /var/tmp/esphal13-verify/target-gate.",
+    "model_basis": "Model name Grok 4.7 comes from the session context.",
+    "pr_head": "Live PR 61 is draft, head firmware/esp-hal-1.3.0 at aef40e2c61ee095e7cc94be9b9eee54cc1187d00, base main at 01855195e23fed0a2fb86184fefee31143a77720."
+  }
+}
