@@ -78,7 +78,7 @@ If the agent is registered in `.agents.registry.json` (or a skill in `.skills.re
 
 **Instruction Writing Best Practices:**
 - Start with a clear identity statement: `"You are the [Role] specialized in [Purpose] within the esp32p4 adversarial control plane."`
-- Use unambiguous imperative terms from `docs/templates/prompt-builder.agent.md`:
+- Use unambiguous imperative terms:
   - `You WILL`: Required action
   - `You MUST`: Critical requirement
   - `You ALWAYS`: Consistent behavior across every session

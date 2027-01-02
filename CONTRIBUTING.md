@@ -77,7 +77,7 @@ review domain marked `task_required` in `.review-domains.json` (`firmware/**` is
 [overseer-commands.yml](.github/workflows/overseer-commands.yml) re-runs `task-gate` when the
 overseer posts `/approve`, `/halt` or `/resume`. `settings/rulesets.json`
 declares `task-gate` required, and the ruleset is live on this repository (checked 2026-11-13 with `settings check`);
-a copy has no such protection until `settings apply` runs there. The `.disabled` files are placeholders. The
+a copy has no such protection until `settings apply` runs there. The
 [state machine](.github/control-plane/orchestration/state-machine.yaml) and
 approval policy describe the intended process; no coordinator executes them.
 The [settings-sync guide](docs/runbooks/settings-sync.md) covers the separate

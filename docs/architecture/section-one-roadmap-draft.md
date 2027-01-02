@@ -42,7 +42,7 @@ The coordinator posts routine GitHub progress updates and collects the team's fi
 
 The owner accepted the [starting skills, tools and file layout](../plans/agent-team-skills-and-tools-draft.md). Use adapted existing skills and shared wallet references, with GitHub, Basic Memory, Context7 and NotebookLM access suited to each agent. The coordinator saves shared memory notes by default. Use normal file, search and command tools without adding duplicate MCP services. Hooks and workflows should reuse the shared control-plane rules. These choices are not yet active agent settings.
 
-Use `docs/templates/` for examples and guidance. Edit the actual agent definitions in `.github/agents/` directly after review. The foundry should try to prepare the whole agent: instructions, prompts, skills, tool connections and the records used to pass work to the next agent. We can change any of these parts afterward. The normal review process applies to those changes.
+Use `docs/templates/` for the project brief and wallet task worksheet. Edit the actual agent definitions in `.github/agents/` directly after review. The foundry should try to prepare the whole agent: instructions, prompts, skills, tool connections and the records used to pass work to the next agent. We can change any of these parts afterward. The normal review process applies to those changes.
 
 Write this roadmap and its GitHub issues in plain language. Put the main point first, explain unfamiliar terms, and use more words when that helps the owner understand. Follow the [writing rules](../agents/domain.md#write-so-the-owner-can-understand-and-decide).
 
