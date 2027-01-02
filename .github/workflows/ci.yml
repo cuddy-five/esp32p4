@@ -119,10 +119,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up the Rust advisory scanner
+      - name: Set up the Rust advisory and dependency scanners
         uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
-          tool: cargo-audit@0.23.0
+          tool: cargo-audit@0.23.0,cargo-deny@0.22.2
           checksum: true
           fallback: none
 
@@ -149,6 +149,9 @@ jobs:
             ~/.cargo/registry/index
             firmware/target
           key: firmware-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('firmware/rust-toolchain.toml', 'firmware/Cargo.lock', 'firmware/**/Cargo.toml', 'firmware/**/*.rs', 'firmware/**/tests/data/**', 'scripts/gates/firmware-check.sh') }}
+
+      - name: Check firmware licenses, bans and crate sources
+        run: cargo deny --manifest-path firmware/Cargo.toml --config .github/deny.toml --locked check bans licenses sources
 
       - name: Format, lint, test and cross-build
         run: bash scripts/gates/firmware-check.sh
