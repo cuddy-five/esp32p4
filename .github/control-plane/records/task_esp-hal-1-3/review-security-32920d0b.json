@@ -1,0 +1,224 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_esp-hal-1-3-security-32920d0b",
+  "created_at": "2027-01-02T00:14:36Z",
+  "producer": {
+    "kind": "agent",
+    "role": "security_auditor",
+    "name": "grok-build/esp-hal-1-3-security-auditor",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3",
+    "parent_id": "handoff_esp-hal-1-3-impl-32920d0b"
+  },
+  "task_id": "task_esp-hal-1-3",
+  "plan_id": "plan_esp-hal-1-3-2",
+  "evidence_id": "evidence_dd6e6140ee4a4ab68047d026eb4aaa5e",
+  "subject": {
+    "sha": "32920d0be5f5b2a6888baa94f01b5482453fa69a",
+    "pull_request": {
+      "number": 61,
+      "url": "https://github.com/cuddy-five/esp32p4/pull/61",
+      "head_ref": "firmware/esp-hal-1.3.0",
+      "head_sha": "274697761ea2f190647161eaa6c217fdc651482e",
+      "base_ref": "main",
+      "base_sha": "01855195e23fed0a2fb86184fefee31143a77720"
+    }
+  },
+  "annotations": {
+    "not_checked_hardware": "No board, boot, flashing, radio isolation or peak stack use. No timing, power, electromagnetic or cache measurement on ESP32-P4 silicon. Whether the ESP-IDF loader accepts the read-only .data segment.",
+    "not_checked_code": "The 89,925-line esp-hal source diff was not read in full; only its startup, linker, build-script and macro parts were. Changed crates were matched to their published archives, but not every one was compared with its previous source. Procedural macros were pattern-scanned, and only the relevant parts of the new or changed ones were read. wallet-core's own parsing and matching code was not run on RISC-V.",
+    "not_checked_other": "Whether llvm/llvm-project#244328 (wrong RV32IM multiply by certain constants, present in both compilers) affects wallet-core. What differs between the two portable-atomic-util commits. The author's map hash was not reproduced. The task-gate log, npm test and the other repository checks were not run or read.",
+    "signing_test_method": "A scratch harness linked the same locked crypto crates with the same profile, compiled by both toolchains, and ran in a functional RV32IMAC emulator written for this audit. It compared instruction and memory-address traces, and tracked secret-derived data into branches. It used 11 secrets, or 3 to 6 for the tracking runs. Results were checked against an independent Python reference.",
+    "signing_test_limits": "Identical traces for the secrets tried do not prove constant-time behaviour for all secrets. The harness is not wallet signing code, because none exists yet.",
+    "scratch": "Logs, harness and disassembly are in /var/tmp/esphal13-security/ on the build machine. They are not published.",
+    "review_independence": "A code review record appeared in this directory during the audit. I saw its file name but did not open it.",
+    "model_basis": "Model name comes from the session context and was not independently verified."
+  },
+  "review_kind": "security",
+  "verdict": "approve_with_comments",
+  "summary": "No blocking security defect was found at the subject commit. All 171 registry packages match the live crates.io index and their unpacked source matches the published archives. New or changed build-time code showed no network use or writes outside its output directory. The linked program only starts, sets up interrupts and idles, and I reproduced the author's ELF hash exactly. wallet-core sources and its chip dependency tree are unchanged.\n\nThe most important finding pre-dates this PR: with overflow-checks = true, the k256 signing code compiled for the chip takes different branches depending on secret data. The old and new compilers behave the same in this respect. No signing or private-key code exists in the product yet, so nothing leaks today, but this must be fixed and tested before any is added.",
+  "findings": [
+    {
+      "id": "overflow-checks-leak-secrets",
+      "severity": "medium",
+      "category": "security",
+      "message": "With overflow-checks = true, signing, public-key derivation and private child derivation are not constant-time on RV32. Checked 64-bit additions in k256 field arithmetic compile to branches on secret-derived carries. FieldElement10x26::mul has 106 branch sites that went both ways, and square has 12 to 24 depending on the operation. One pair of secrets took 7,489,426 and 7,482,754 instructions. The counts are the same under Rust 1.97.0 and 1.100.1, so this PR neither introduces nor worsens it. With overflow checks off for the whole build, both compilers gave identical instruction and address traces for every secret tried. Not blocking, because wallet-core handles public keys only and p4-link contains no wallet code.",
+      "blocking": false,
+      "path": "firmware/Cargo.toml",
+      "line": 26,
+      "suggestion": "Before any private-key code is merged, turn overflow checks off for the cryptographic crates only, for example with per-package profile overrides, and keep them on for wallet code. I tested the setting globally, not per package, so confirm the result with a trace check on the chip target.",
+      "cwe": "CWE-208"
+    },
+    {
+      "id": "chip-build-not-run",
+      "severity": "medium",
+      "category": "testing",
+      "message": "No repository check runs or inspects the RISC-V build of the cryptographic code. The 57 tests run on the host, so a compiler change that broke correctness or constant-time behaviour only on the chip would pass the gate. My one-off harness produced correct results for all 11 inputs of each operation tried under both compilers, but it is not a standing check. This gap pre-dates the PR.",
+      "blocking": false,
+      "path": "firmware/rust-toolchain.toml",
+      "suggestion": "Add a chip-target test that runs known answers and a constant-time trace check before private-key code is merged, and rerun it on every compiler or crypto-crate change."
+    },
+    {
+      "id": "llvm23-dfa-jump-threading",
+      "severity": "low",
+      "category": "dependency",
+      "message": "The new compiler enables an LLVM pass, DFAJumpThreading, with an open high-priority miscompilation report: https://github.com/rust-lang/rust/issues/165528. Rust 1.97.0 did not enable it by default. I built with the pass on and off. The p4-link and harness ELFs were byte-identical, and code for wallet-core, k256, bip32, crypto-bigint, elliptic-curve and bitcoin_hashes did not differ. Only bs58 encode_check_into differed; I did not establish whether that difference is harmful. Later code could be affected.",
+      "blocking": false,
+      "path": "firmware/rust-toolchain.toml",
+      "suggestion": "Track the issue, move to a fixed release when there is one, and repeat the on/off comparison when wallet code or the compiler changes."
+    },
+    {
+      "id": "ambient-hal-config",
+      "severity": "low",
+      "category": "security",
+      "message": "Variables on the build machine can change the program without any change to source or lock. ESP_HAL_CONFIG_L2_CACHE_SIZE=128KB moved the start of RAM to 0x4ff20000. A changed stack-guard offset, a disabled PMP setting, and CARGO_ENCODED_RUSTFLAGS removing the F extension also built without a warning. The gate neither rejects nor records these. CI sets none of them. This pre-dates the PR.",
+      "blocking": false,
+      "path": "firmware/p4-link/Cargo.toml",
+      "line": 15,
+      "suggestion": "Before flashing anything, pin the esp-hal settings in reviewed configuration, make the gate reject unexpected ESP_* and Rust flag variables, and record the effective values with the ELF hash.",
+      "cwe": "CWE-15"
+    },
+    {
+      "id": "heapless-advisories",
+      "severity": "low",
+      "category": "dependency",
+      "message": "heapless 0.9.3 matches RUSTSEC-2026-0574 to RUSTSEC-2026-0582, fixed in 0.9.4. It arrives through embassy-sync and is already on main. wallet-core does not depend on it, and my p4-link map contains no heapless or embassy code, so the affected code is not reachable in today's firmware. That does not carry over to a program that uses embassy queues or channels.",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "line": 889,
+      "suggestion": "Move to 0.9.4 or later when the esp-hal dependencies allow it, and recheck the map for each new chip program.",
+      "cwe": "CWE-1395"
+    },
+    {
+      "id": "yanked-and-unmaintained-build-crates",
+      "severity": "low",
+      "category": "dependency",
+      "message": "serde, serde_core and serde_derive 1.0.229 are withdrawn on crates.io. paste (RUSTSEC-2024-0436) and unsafe-libyaml (RUSTSEC-2024-0449) are unmaintained. All five are used only at build time and are already on main. An OSV query for all 171 locked versions found no advisories beyond these two and the heapless set, so the author's list is complete.",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "line": 1315,
+      "suggestion": "Move to non-withdrawn serde releases in a separate lock change, and track upstream replacements for the other two.",
+      "cwe": "CWE-1104"
+    },
+    {
+      "id": "key-residue-on-stack",
+      "severity": "low",
+      "category": "security",
+      "message": "In my harness, zeroize cleared its buffer under both compilers. Key fragments still remained on the stack after signing and public-key calls, equally under both: 7 and 14 matches. Part of this comes from the harness moving keys around. It is not a regression and no product code handles private keys.",
+      "blocking": false,
+      "path": "firmware/wallet-core/Cargo.toml",
+      "suggestion": "When signing is designed, keep key copies to a minimum, clear the used stack after key operations, and test for residue on the chip target.",
+      "cwe": "CWE-226"
+    },
+    {
+      "id": "protections-inactive-without-init",
+      "severity": "info",
+      "category": "security",
+      "message": "p4-link does not call esp_hal::init. Memory protection, the stack-guard watchpoint, watchdog handling and parking of the second core are therefore not set up. The guard word is written at 0x4ff40f90, but nothing monitors it. This is acceptable for a link-only program that idles.",
+      "blocking": false,
+      "path": "firmware/p4-link/src/main.rs",
+      "suggestion": "Do not treat this program as evidence that those protections work. Require them before a bootable image handles untrusted input or keys."
+    },
+    {
+      "id": "data-segment-read-only",
+      "severity": "info",
+      "category": "correctness",
+      "message": "The .data section is no longer marked writable. On main it held a writable lock variable, which now sits in .bss. The remaining 0x6c bytes are constants and switch tables. Startup copies nothing into the section, and I found no code that writes to it, so the flag is harmless in this ELF.",
+      "blocking": false,
+      "path": "firmware/p4-link/src/main.rs",
+      "suggestion": "Recheck section flags when the program gains initialised writable data, and confirm loader behaviour at first boot."
+    },
+    {
+      "id": "elf-hash-depends-on-path",
+      "severity": "info",
+      "category": "documentation",
+      "message": "My normal build gave aafeebba1bc6b3bed88313a59c7569e0d3df2c434c9cf1bd84463d21941fedff. Rebuilding at the author's checkout and Cargo paths in a private namespace gave exactly the recorded 584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615. The recorded hash is genuine but depends on those paths, as the handoff warns it can.",
+      "blocking": false,
+      "path": ".github/control-plane/records/task_esp-hal-1-3/handoff.json",
+      "suggestion": "Record the checkout and Cargo home paths with the hash, or remap them, before hashes are used to approve an image."
+    },
+    {
+      "id": "portable-atomic-util-commit-mismatch",
+      "severity": "info",
+      "category": "dependency",
+      "message": "For portable-atomic-util 0.2.8, the commit recorded by crates.io trusted publishing (f0b9e652) is behind the commit embedded in the archive (6fb276ae). I did not inspect what differs. The archive matches the index checksum, its build script only launches rustc to read its version, and the crate is not in the P4 dependency tree.",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "line": 1113,
+      "suggestion": "Compare the two commits before this crate is used in a chip build."
+    }
+  ],
+  "checklist": [
+    {
+      "criterion_id": "ac-1",
+      "item": "Toolchain pins moved; lints, profile, target and gate unchanged",
+      "satisfied": true,
+      "notes": "Read from the diff. The toolchain is pinned to 1.100.1 and rust-version is 1.100. Components, target, lints, clippy.toml, release profile and gate script are unchanged."
+    },
+    {
+      "criterion_id": "ac-2",
+      "item": "Exact dependency pins and features; no unstable or storage feature",
+      "satisfied": true,
+      "notes": "esp-hal =1.3.0 keeps its features. esp-bootloader-esp-idf =0.7.0 is the only addition, with default features off and esp32p4 on. The resolved tree has no esp-hal/unstable and no esp-storage."
+    },
+    {
+      "criterion_id": "ac-3",
+      "item": "Lock checksums, withdrawn versions, advisories and build-time code",
+      "satisfied": true,
+      "notes": "171 registry packages, against 166 on main: 36 entries added and 31 removed, all from crates.io. All checksums match the live index. All 171 archives were downloaded fresh and match, as do 28,590 unpacked files. New or changed build scripts write only to OUT_DIR and launch only rustc or its wrapper. The macro scan found no network or process use. Publishers and dates of the new releases showed nothing suspicious beyond the portable-atomic-util note. Withdrawn versions and advisories are in the findings."
+    },
+    {
+      "criterion_id": "ac-4",
+      "item": "wallet-core sources and chip dependency tree unchanged",
+      "satisfied": true,
+      "notes": "git diff --exit-code returned 0 for wallet-core src, Cargo.toml and tests/data. The riscv32imafc dependency and feature tree is identical to base, 208 lines each, and the workspace crypto features do not differ."
+    },
+    {
+      "criterion_id": "ac-5",
+      "item": "No security assertion weakened in the test edits",
+      "satisfied": true,
+      "notes": "The edits only replace constant-size chunks_exact with the equivalent as_chunks. No assertion, vector, test or lint level changed. 57 host tests passed, and the independent checker reproduced 166 of 166 vectors."
+    },
+    {
+      "criterion_id": "ac-6",
+      "item": "Gate and target Clippy pass from an empty target directory",
+      "satisfied": true,
+      "notes": "I ran both in my own clone on Rust 1.100.1. Each exited 0. The base commit also built with Rust 1.97.0 for comparison."
+    },
+    {
+      "criterion_id": "ac-7",
+      "item": "Linked executable, memory layout and reachable behaviour",
+      "satisfied": true,
+      "notes": "Static single-float RISC-V ELF with _start defined, 0 undefined symbols and 0 relocations. I followed startup, interrupt, exception, panic and idle paths in the disassembly. There are two ROM calls: reset reason and cache invalidation. Hardware addresses are limited to the interrupt controllers and matrix. I found no access to radio, storage, eFuse, serial or USB logging or the ESP32-C6, and nothing starts a second core. The map has no allocator, wallet, network or storage code and no application descriptor. Exception handlers format a message but send it nowhere. The stack region is 0x4ff40f54 to 0x4ffadfc0. This is a statement about the file, not about a running board."
+    },
+    {
+      "item": "Firmware domain: no surprise heap or std import",
+      "satisfied": true,
+      "notes": "The linked map contains no allocator and no std code."
+    },
+    {
+      "item": "Firmware domain: a signing or key path must not panic",
+      "satisfied": true,
+      "notes": "No signing or private-key path exists in this change, and wallet-core sources are unchanged. Overflow checks do add panic branches inside k256. None was taken in my harness runs, which is not proof that none can be."
+    },
+    {
+      "item": "Firmware domain: keys and seeds not in logs, Debug output or committed tests",
+      "satisfied": true,
+      "notes": "The diff adds no logging, Debug output, key, seed or test data."
+    },
+    {
+      "item": "Compiler move for the cryptographic code: no regression found in targeted checks",
+      "satisfied": true,
+      "notes": "ECDSA signing, public key, scalar multiply and invert, conditional select, BIP32 private derivation and SHA-256 gave correct results under both compilers, 11 of 11 each. Scalar multiply and invert, conditional select, ct_eq and SHA-256 had identical traces for all secrets tried. Signing, public key and private derivation did not, equally under both compilers; see overflow-checks-leak-secrets. This item records no regression. It does not say that signing is constant-time."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "confidence": 0.85,
+  "overseer_note": "I found nothing in this change that should stop the merge on security grounds. It updates the compiler and the chip support library. The small chip program still only starts up and then waits. I rebuilt it and got exactly the same file as the author when using the same folder paths. I found no wallet, radio, storage or permanent chip-setting code in it. All 171 third-party packages match what their publishers released.\n\nThe most important thing I found is an older problem that this change neither causes nor fixes. One build setting makes ordinary arithmetic stop on overflow, which is a good safety habit. On this chip, it also makes the signing library take slightly different steps depending on the secret key. Someone able to measure those differences might learn about the key. Nothing is exposed today, because the wallet does not handle private keys yet. Please treat this as a requirement: fix it and test it before any signing or private-key code is merged. In my test, turning the setting off removed the differences for every key I tried.\n\nA related gap is that the automatic checks test the wallet code on a computer, not as built for the chip. I tested the signing library in a simulated chip with the old and new compilers, and both gave correct answers. That was a one-time check on a limited number of keys. A permanent version should exist before signing is added.\n\nThe remaining points are smaller. The new compiler has an open bug report that does not change today's wallet code, but should be watched. Settings on the build computer can quietly change the program's memory layout, so they should be fixed in place before anything is put on a board. A few packages have published warnings or were withdrawn by their authors. They were already in the project, and none of their code is in the finished chip program.\n\nI did not test a real board, so this does not show that the program starts, that the radio is isolated or that timing is safe on real hardware. This audit is not a merge approval. The task-gate check was failing when I looked, and I did not read why. The code review, the separate verification and your own decision are still needed."
+}

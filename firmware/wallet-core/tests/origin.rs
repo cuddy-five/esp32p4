@@ -17,7 +17,9 @@ mod tests {
     fn hex(s: &str) -> Vec<u8> {
         assert!(s.len().is_multiple_of(2));
         s.as_bytes()
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
             .collect()
     }
@@ -192,8 +194,9 @@ mod tests {
         ] {
             let mut value = path(0, 0);
             value
-                .chunks_exact_mut(4)
-                .nth(level)
+                .as_chunks_mut::<4>()
+                .0
+                .get_mut(level)
                 .unwrap()
                 .copy_from_slice(&wrong.to_le_bytes());
             rejects_both(&hex(RECEIVE), &value, Error::InvalidPath);

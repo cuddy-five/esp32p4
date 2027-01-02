@@ -1,7 +1,7 @@
 # One pinned compiler for every agent, reviewer and CI run, so the same code
 # gives the same result everywhere. Raising the version is a reviewed change.
 [toolchain]
-channel = "1.97.0"
+channel = "1.100.1"
 profile = "minimal"
 components = ["clippy", "rustfmt"]
 # The target esp-hal's README lists for the ESP32-P4 (read 2026-11-10). It is

@@ -12,7 +12,9 @@ name = "p4-link"
 path = "src/main.rs"
 
 [target.riscv32imafc-unknown-none-elf.dependencies]
-esp-hal = { version = "=1.2.2", default-features = false, features = ["esp32p4", "rt", "exception-handler"] }
+esp-hal = { version = "=1.3.0", default-features = false, features = ["esp32p4", "rt", "exception-handler"] }
+# Supplies linkall.x, the memory layout esp-hal no longer ships since 1.3.0.
+esp-bootloader-esp-idf = { version = "=0.7.0", default-features = false, features = ["esp32p4"] }
 
 [lints]
 workspace = true
