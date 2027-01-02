@@ -113,12 +113,29 @@ repository hooks only in trusted folders. Not yet exercised in a live session.
   sessions, nodes outside regtest, and edits to the guardrails themselves
   (hooks, check scripts, workflows, policies). Cloud agent and autopilot treat
   "ask" as "deny".
-- **Stop check:** implementer and rust-coder declare an agent-scoped
-  `agentStop` hook (`guard.mjs stop`, CLI only). Before the agent finishes, it
-  runs `scripts/gates/firmware-check.sh` when the branch changes `firmware/`
-  and `npm test` when it changes the control plane, and returns a failure as the
-  agent's next prompt: three times in a row at most. A passing state is cached;
-  a check whose tools are missing is skipped.
+- **Incomplete inspection.** The hook asks for review when a fourth nested
+  shell command or `eval` would exceed its inspection limit, or when a request
+  cannot be decoded. A detected denial still wins. Raw shell text is checked
+  when the tool arguments are not JSON.
+- **Stop check.** Before an implementer or rust-coder finishes in the CLI,
+  `guard.mjs stop` checks changes under `firmware/` with
+  `bash scripts/gates/firmware-check.sh` if both `cargo` and `cc` are executable.
+  Otherwise it checks for an existing `devbox` and uses
+  `distrobox enter devbox -- bash scripts/gates/firmware-check.sh`.
+  This can start a stopped box. The gate runs with Cargo offline and rustup
+  automatic installation disabled. Missing tools or crates can block a stop.
+  Control-plane changes run `npm test` when `node_modules` is present.
+  The checks share nine minutes. Only a complete pass is cached. Skips
+  leave the work unverified. Failures block up to three times, then the hook
+  can report further failures without blocking until 20 quiet minutes or a pass.
+  A failure prompt gives the command and exit status. Inspect output locally.
+  The hook also wraps the gate inside the container with GNU `timeout`,
+  reserving 30 seconds for startup and shutdown. After a timeout, check for
+  a surviving process before retrying.
+- **Local diagnostics.** Look in `copilot-guard.log` in the worktree's Git
+  directory for timestamps and fixed messages about incomplete inspection,
+  timeouts and state errors. The log excludes commands, arguments and test
+  output. A timeout imposed by the client can kill the hook before it logs.
 - The script exits 0 on every path, because Copilot denies a tool call when a
   `preToolUse` hook crashes; a timeout lets the call through. The patterns stop
   mistakes, not a determined attacker. Tests: `tests/unit/hooks-guard.test.js`.
