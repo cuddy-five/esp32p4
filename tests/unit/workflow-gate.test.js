@@ -140,7 +140,56 @@ test("workflow wires PR head/base, entry point and removes hosted paid evaluatio
   assert.equal(status["continue-on-error"], true);
   assert.match(status.run, /task status --discover --base "\$BASE_SHA" --head-sha "\$HEAD_SHA"[\s\\]+--pr "\$PR_NUMBER"/);
   const evals = YAML.parse(fs.readFileSync(path.join(root, ".github/workflows/agent-evals.yml"), "utf8"));
-  assert.deepEqual(Object.keys(evals.jobs), ["guardrail-and-registry-audit"]);
+  assert.deepEqual(Object.keys(evals.jobs).sort(), ["firmware-audit", "guardrail-and-registry-audit"]);
+});
+
+test("CI and scheduled scans use pinned scanners and check the full firmware lockfile", () => {
+  const jobs = (file) => YAML.parse(fs.readFileSync(path.join(root, ".github/workflows", file), "utf8")).jobs;
+  const ci = jobs("ci.yml");
+  const scheduled = jobs("agent-evals.yml")["firmware-audit"];
+  const scanner = (job, tool, command) => {
+    const install = job.steps.findIndex((s) => s.with?.tool?.startsWith(tool + "@"));
+    assert.ok(install >= 0);
+    const setup = job.steps[install];
+    assert.match(setup.uses, /^taiki-e\/install-action@[a-f0-9]{40}$/);
+    assert.match(setup.with.tool, /@\d+\.\d+\.\d+$/);
+    assert.equal(setup.with.checksum, true);
+    assert.equal(setup.with.fallback, "none");
+    const scan = job.steps.findIndex((s) => s.run === command);
+    assert.ok(scan > install);
+    for (const item of [job, setup, job.steps[scan]]) {
+      assert.equal(item.if, undefined);
+      assert.equal(item["continue-on-error"] ?? false, false);
+    }
+    return setup.with.tool;
+  };
+  const audit = (job) => scanner(job, "cargo-audit", "cargo audit --file firmware/Cargo.lock");
+  assert.equal(audit(ci.firmware), audit(scheduled));
+  scanner(ci["lint-workflows"], "zizmor", "zizmor --offline --strict-collection --min-severity high .");
+});
+
+test("firmware cache writes follow successful main builds and releases stay uncached", () => {
+  const jobs = (file) => YAML.parse(fs.readFileSync(path.join(root, ".github/workflows", file), "utf8")).jobs;
+  const { steps } = jobs("ci.yml").firmware;
+  const restore = steps.find((s) => s.uses?.startsWith("actions/cache/restore@"));
+  const save = steps.find((s) => s.uses?.startsWith("actions/cache/save@"));
+  const build = steps.findIndex((s) => s.run === "bash scripts/gates/firmware-check.sh");
+  assert.ok(steps.indexOf(restore) < build && build < steps.indexOf(save));
+  assert.match(restore.uses, /@[a-f0-9]{40}$/);
+  assert.equal(save.uses, restore.uses.replace("/restore@", "/save@"));
+  assert.equal(restore.with["restore-keys"], undefined);
+  assert.equal(save.with.path, restore.with.path);
+  assert.deepEqual(restore.with.path.trim().split("\n"), ["~/.cargo/registry/cache", "~/.cargo/registry/index", "firmware/target"]);
+  for (const input of ["firmware/Cargo.lock", "firmware/rust-toolchain.toml", "firmware/**/*.rs"]) {
+    assert.ok(restore.with.key.includes(input));
+  }
+  assert.equal(save.if, "github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.firmware-cache.outputs.cache-hit != 'true'");
+  assert.equal(save.with.key, "${{ steps.firmware-cache.outputs.cache-primary-key }}");
+  const release = jobs("release.yml")["package-and-attest"].steps;
+  assert.ok(release.every((s) => !s.uses?.startsWith("actions/cache")));
+  const node = release.find((s) => s.uses?.startsWith("actions/setup-node@"));
+  assert.equal(node.with.cache, undefined);
+  assert.equal(node.with["package-manager-cache"], false);
 });
 
 test("the changed-path report diffs from the merge base, not the base tip", () => {
@@ -156,7 +205,9 @@ test("the changed-path report diffs from the merge base, not the base tip", () =
 });
 
 test("overseer-commands re-runs task-gate on a command comment and can do nothing else", () => {
-  const doc = YAML.parse(fs.readFileSync(path.join(root, ".github/workflows/overseer-commands.yml"), "utf8"));
+  const raw = fs.readFileSync(path.join(root, ".github/workflows/overseer-commands.yml"), "utf8");
+  assert.match(raw, /issue_comment:\s*#\s*zizmor: ignore\[dangerous-triggers\]/);
+  const doc = YAML.parse(raw);
   const on = doc.on ?? doc[true];
   assert.deepEqual(on, { issue_comment: { types: ["created", "edited", "deleted"] } }, "a comment is the only trigger");
   assert.deepEqual(doc.permissions, {}, "no permission by default");

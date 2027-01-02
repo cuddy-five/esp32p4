@@ -14,7 +14,7 @@ name: overseer-commands
 # It checks out no code, uses no action, and never passes comment text to a
 # shell: the comment is read only by the `if` condition below.
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers] - checks author_association, checks out no code, passes only PR number via env
     types: [created, edited, deleted]
 
 permissions: {}

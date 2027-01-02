@@ -95,6 +95,16 @@ jobs:
         with:
           args: -color
 
+      - name: Set up the workflow security scanner
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: zizmor@1.33.1
+          checksum: true
+          fallback: none
+
+      - name: Check workflows and actions for high-severity findings
+        run: zizmor --offline --strict-collection --min-severity high .
+
   # The Rust checks for firmware/: formatting, lints, host tests and a no_std
   # build for the ESP32-P4 cores. It runs on every pull request, not only ones
   # that touch firmware/, because it is a required check and a required check
@@ -109,6 +119,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up the Rust advisory scanner
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-audit@0.23.0
+          checksum: true
+          fallback: none
+
+      - name: Check the entire firmware lockfile against RustSec
+        run: cargo audit --file firmware/Cargo.lock
+
       # firmware/rust-toolchain.toml pins the compiler, clippy, rustfmt and
       # the RISC-V target. Newer rustup versions need the explicit install.
       - name: Install the pinned Rust toolchain
@@ -118,8 +138,30 @@ jobs:
           cargo --version
           cargo clippy --version
 
+      # Only a successful main build seeds the cache. Never cache Cargo home,
+      # tool binaries or the advisory database. No partial-key fallback.
+      - name: Restore firmware build inputs and outputs
+        id: firmware-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            firmware/target
+          key: firmware-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('firmware/rust-toolchain.toml', 'firmware/Cargo.lock', 'firmware/**/Cargo.toml', 'firmware/**/*.rs', 'firmware/**/tests/data/**', 'scripts/gates/firmware-check.sh') }}
+
       - name: Format, lint, test and cross-build
         run: bash scripts/gates/firmware-check.sh
+
+      - name: Save the successful main build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.firmware-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            firmware/target
+          key: ${{ steps.firmware-cache.outputs.cache-primary-key }}
 
   dependency-review:
     name: dependency-review

@@ -15,6 +15,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  firmware-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the Rust advisory scanner
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-audit@0.23.0
+          checksum: true
+          fallback: none
+
+      - name: Check the entire firmware lockfile against RustSec
+        run: cargo audit --file firmware/Cargo.lock
+
   guardrail-and-registry-audit:
     name: guardrail-audit
     runs-on: ubuntu-latest
