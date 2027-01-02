@@ -185,15 +185,17 @@ describe("settings orchestration", () => {
     assert.throws(() => selectResources(["nope"]), /unknown settings resource/);
   });
 
-  test("readDesiredFile returns null for absent or empty files and throws on bad JSON", () => {
+  test("readDesiredFile returns null for absent or empty files and throws on bad JSON", (t) => {
     const dir = tmpSettings({ "labels.json": "   ", "rulesets.json": "{nope" });
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     assert.equal(readDesiredFile("labels", dir), null);
     assert.throws(() => readDesiredFile("rulesets", dir), /invalid JSON/);
     assert.equal(readDesiredFile("labels", path.join(dir, "missing")), null);
   });
 
-  test("planAll reports undeclared resources as skipped and computes drift", async () => {
+  test("planAll reports undeclared resources as skipped and computes drift", async (t) => {
     const dir = tmpSettings({ "labels.json": LABELS_FILE });
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const { client } = fakeClient({ "GET /repos/o/r/labels": [] });
     const report = await planAll({ client, repo: { owner: "o", name: "r" }, settingsDir: dir });
     assert.equal(report.drift, true);
@@ -207,8 +209,9 @@ describe("settings orchestration", () => {
     assert.deepEqual(report.resources[0].counts, { create: 1 });
   });
 
-  test("applyAll only touches resources with drift", async () => {
+  test("applyAll only touches resources with drift", async (t) => {
     const dir = tmpSettings({ "labels.json": LABELS_FILE, "rulesets.json": RULESETS_FILE });
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const { client, calls } = fakeClient({
       "GET /repos/o/r/labels": [{ name: "a", color: "000000", description: "" }],
       "GET /repos/o/r/rulesets": [],
@@ -700,18 +703,19 @@ test("removed provider commands are rejected", async () => {
 describe("cli hardening", () => {
   const taskPath = path.join(EXAMPLES, "task.example.json");
   const sha = "0123456789abcdef0123456789abcdef01234567";
-  const tmpJson = (doc) => {
+  const tmpJson = (t, doc) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-hardening-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const file = path.join(dir, "doc.json");
     fs.writeFileSync(file, JSON.stringify(doc));
     return file;
   };
 
-  test("evidence exits 2 for a schema-invalid task instead of evaluating its scope", async () => {
+  test("evidence exits 2 for a schema-invalid task instead of evaluating its scope", async (t) => {
     const task = JSON.parse(fs.readFileSync(taskPath, "utf8"));
     task.scope = { allowed_paths: "docs/**", forbidden_paths: ".github/**" };
     const c = capture();
-    assert.equal(await main(["evidence", "--task", tmpJson(task), "--sha", sha, "--path", ".github/workflows/ci.yml"], c.io), EXIT.FAILED);
+    assert.equal(await main(["evidence", "--task", tmpJson(t, task), "--sha", sha, "--path", ".github/workflows/ci.yml"], c.io), EXIT.FAILED);
     assert.match(c.err.join("\n"), /is invalid/);
   });
 
@@ -742,8 +746,8 @@ describe("cli hardening", () => {
     }
   });
 
-  test("validate output cannot start a workflow command from a document key", async () => {
-    const file = tmpJson({ contract: "task", "\n::warning title=Injected::forged\n": 1 });
+  test("validate output cannot start a workflow command from a document key", async (t) => {
+    const file = tmpJson(t, { contract: "task", "\n::warning title=Injected::forged\n": 1 });
     for (const extra of [[], ["--annotations"]]) {
       const c = capture();
       assert.equal(await main(["validate", file, ...extra], c.io), EXIT.FAILED);

@@ -1,0 +1,10 @@
+budget_tokens = 100000
+priority = [
+  "docs/decisions/0004-first-signing-scope.md",
+  "docs/codebase/CONCERNS.md",
+  "docs/templates/wallet-task.md",
+]
+exclude = [
+  "docs/templates/*.agent.md",
+  "docs/templates/prompt.instructions.md",
+]

@@ -165,11 +165,13 @@ function expand(words, depth = 0) {
     if (via.has("timeout") && w.length && /^\d/.test(w[0])) w.shift();
   }
   const out = [{ prog: w.length ? path.basename(w[0]) : "", args: w.slice(1), words, via }];
-  if (depth < 3 && SHELLS.has(out[0].prog)) {
-    const c = out[0].args.indexOf("-c");
-    if (c !== -1 && out[0].args[c + 1]) for (const sub of simpleCommands(out[0].args[c + 1])) out.push(...expand(sub, depth + 1));
+  const { prog, args } = out[0];
+  const c = SHELLS.has(prog) ? args.findIndex((arg) => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(arg)) : -1;
+  const script = prog === "eval" ? args.join(" ") : c >= 0 ? args[c + 1] : null;
+  if (script) {
+    if (depth >= 3) out[0].uninspected = true;
+    else for (const sub of simpleCommands(script)) out.push(...expand(sub, depth + 1));
   }
-  if (depth < 3 && out[0].prog === "eval") for (const sub of simpleCommands(out[0].args.join(" "))) out.push(...expand(sub, depth + 1));
   return out;
 }
 
@@ -390,40 +392,54 @@ export function findRoot(dir) {
   }
 }
 
+function askForInspection(reason, root = null) {
+  diagnostic(reason, root);
+  return { permissionDecision: ASK, permissionDecisionReason: `Guard could not inspect the entire request (${reason}). Review it before allowing it.` };
+}
+
 /**
  * The permission decision for one preToolUse payload, or null to leave the
  * call to the normal permission flow. Accepts the camelCase payload
  * (`toolName`, `toolArgs`) and the VS Code one (`tool_name`, `tool_input`).
  */
 export function preToolUse(input) {
+  const cwd = typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd();
   const tool = String(input?.toolName ?? input?.tool_name ?? "").toLowerCase();
+  if (!tool) return askForInspection("missing tool name", cwd);
+  if (/merge/.test(tool)) return { permissionDecision: DENY, permissionDecisionReason: REASONS.merge };
   let args = input?.toolArgs ?? input?.tool_input ?? {};
   if (typeof args === "string") {
     try {
       args = JSON.parse(args);
     } catch {
+      if (!SHELL_TOOLS.has(tool)) return askForInspection("invalid tool arguments", cwd);
+      diagnostic("using raw shell text after argument parse failure", cwd);
       args = { command: args };
     }
   }
-  const cwd = typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd();
+  if (typeof args === "string" && SHELL_TOOLS.has(tool)) args = { command: args };
+  if (!args || typeof args !== "object" || Array.isArray(args)) return askForInspection("invalid tool arguments", cwd);
   const root = findRoot(cwd);
   const ctx = { cwd, rel: (p) => path.relative(root, path.resolve(cwd, String(p).replace(/^~(?=\/)/, process.env.HOME ?? "~"))).replaceAll("\\", "/") };
   const found = [];
 
   if (SHELL_TOOLS.has(tool)) {
-    const line = String(args.command ?? args.input ?? args.cmd ?? "");
+    const line = args.command ?? args.input ?? args.cmd;
+    if (typeof line !== "string" || !line.trim()) return askForInspection("missing shell command", root);
     if (/\b(curl|wget)\b[^|;&]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/.test(line)) found.push({ decision: ASK, reason: REASONS.install });
+    let uninspected = false;
     for (const simple of simpleCommands(line)) for (const cmd of expand(simple)) {
+      if (cmd.uninspected) uninspected = true;
       const d = commandDecision(cmd, ctx);
       if (d) found.push(d);
     }
+    if (uninspected && !found.some((d) => d.decision === DENY)) return askForInspection("shell nesting limit", root);
   } else {
     const paths = toolPaths(tool, args);
     if (paths.some(isSecretPath)) found.push({ decision: DENY, reason: REASONS.secret });
     const writes = WRITE_TOOLS.has(tool) && args.command !== "view";
     if (writes && paths.some((p) => isGuardrailPath(ctx.rel(p)))) found.push({ decision: ASK, reason: REASONS.guardrail });
     if (/comment|review|issue|pull/.test(tool) && APPROVE_IN_JSON.test(JSON.stringify(args).replaceAll("\\n", "\n"))) found.push({ decision: DENY, reason: REASONS.approve });
-    if (/merge/.test(tool)) found.push({ decision: DENY, reason: REASONS.merge });
   }
   const pick = found.find((d) => d.decision === DENY) ?? found.find((d) => d.decision === ASK);
   return pick ? { permissionDecision: pick.decision, permissionDecisionReason: pick.reason } : null;
@@ -432,15 +448,32 @@ export function preToolUse(input) {
 // ---------------------------------------------------------------------------
 // stop: run the checks for what the branch changes before a coding agent finishes.
 
+function firmwareCommand(hasTool) {
+  const gate = ["bash", "scripts/gates/firmware-check.sh"];
+  // A rustup proxy in the shared home directory does not supply a host linker.
+  if (hasTool("cargo") && hasTool("cc")) return gate;
+  return hasTool("distrobox") ? ["distrobox", "enter", "devbox", "--", ...gate] : null;
+}
+
 const CHECKS = [
-  { id: "firmware", applies: (p) => p.startsWith("firmware/"), command: ["bash", "scripts/gates/firmware-check.sh"], needs: () => onPath("cargo") },
+  { id: "firmware", applies: (p) => p.startsWith("firmware/"), command: firmwareCommand },
   { id: "control-plane", applies: (p) => /^(src|tests|scripts|\.github)\//.test(p) || /^[^/]+\.json$/.test(p), command: ["npm", "test", "--silent"], needs: (root) => fs.existsSync(path.join(root, "node_modules")) },
 ];
 const MAX_BLOCKS = 3;
 const STREAK_MS = 20 * 60 * 1000;
+const CHECK_BUDGET_MS = 540_000; // Shared by all checks inside the 600 s hook.
 
 function onPath(name) {
-  return (process.env.PATH ?? "").split(path.delimiter).some((dir) => dir && fs.existsSync(path.join(dir, name)));
+  return (process.env.PATH ?? "").split(path.delimiter).some((dir) => {
+    if (!dir) return false;
+    const file = path.join(dir, name);
+    try {
+      fs.accessSync(file, fs.constants.X_OK);
+      return fs.statSync(file).isFile();
+    } catch {
+      return false;
+    }
+  });
 }
 
 function git(root, args) {
@@ -474,56 +507,119 @@ export function fingerprint(root, paths) {
   return hash.digest("hex");
 }
 
-function runCheckCommand(root, command) {
+// Only fixed event descriptions go to the local log, never payloads, paths or check output.
+function diagnostic(event, root = null) {
+  process.stderr.write(`guard: ${event}\n`);
+  if (!isCli) return;
   try {
-    execFileSync(command[0], command.slice(1), { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 540_000, maxBuffer: 64 * 1024 * 1024 });
+    const dir = git(root ?? process.cwd(), ["rev-parse", "--absolute-git-dir"]).trim();
+    const file = path.join(dir, "copilot-guard.log");
+    fs.appendFileSync(file, `${new Date().toISOString()} ${event}\n`, {
+      mode: 0o600, flag: fs.constants.O_CREAT | fs.constants.O_APPEND | fs.constants.O_WRONLY | fs.constants.O_NOFOLLOW,
+    });
+  } catch {
+    // Outside a repository or read-only checkout: stderr is still available.
+  }
+}
+
+function runCheckCommand(root, command, timeout) {
+  const env = {
+    ...process.env, PWD: root, RUSTUP_AUTO_INSTALL: "0", CARGO_NET_OFFLINE: "true",
+    DBX_NON_INTERACTIVE: "0", DBX_VERBOSE: "0", DBX_SKIP_WORKDIR: "0",
+  };
+  for (const key of Object.keys(env)) {
+    if (["BASH_ENV", "ENV", "RUSTUP_TOOLCHAIN"].includes(key) || key.startsWith("BASH_FUNC_")) delete env[key];
+  }
+  const options = { cwd: root, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout, killSignal: "SIGKILL", maxBuffer: 64 * 1024 * 1024 };
+  try {
+    if (command[0] === "distrobox") {
+      // enter can offer to create a missing container. Only use an existing devbox.
+      const start = performance.now();
+      const boxes = execFileSync("distrobox", ["list", "--no-color"], { ...options, timeout: Math.min(timeout, 10_000) });
+      if (!boxes.split("\n").some((line) => line.split("|")[1]?.trim() === "devbox")) {
+        return { ok: false, code: "unavailable", output: "No existing devbox found. Firmware was not checked." };
+      }
+      options.timeout = timeout - Math.ceil(performance.now() - start);
+      // Killing the host wrapper alone can leave Cargo running in the container.
+      // Reserve time for enter, termination and the wrapper to return.
+      const seconds = Math.floor(options.timeout / 1000) - 30;
+      if (seconds < 1) return { ok: false, code: "ETIMEDOUT", output: "Too little time to start devbox." };
+      command = [...command.slice(0, 4), "timeout", "--kill-after=5s", `${seconds}s`, ...command.slice(4)];
+    }
+    execFileSync(command[0], command.slice(1), options);
     return { ok: true, output: "" };
   } catch (err) {
-    return { ok: false, code: err.status ?? err.signal ?? "error", output: `${err.stdout ?? ""}${err.stderr ?? ""}` };
+    // Container startup, builds and tests can print private data or instructions.
+    // Only the exit status and a fixed explanation belong in an agent prompt.
+    const timedOut = err.code === "ETIMEDOUT" || (command[0] === "distrobox" && err.status === 124);
+    const output = timedOut ? "Check timed out. Check for running child processes before retrying."
+      : "Check failed. Inspect the command locally. Raw output is withheld from the agent prompt.";
+    return { ok: false, code: timedOut ? "ETIMEDOUT" : err.code ?? err.status ?? err.signal ?? "error", output };
   }
 }
 
 /**
  * The agentStop decision for the repository at `root`: null to let the agent
  * finish, or a block whose reason becomes the agent's next prompt.
- * `run` and `stateFile` are injectable for tests.
+ * `run`, `stateFile`, and `hasTool` are injectable for tests.
  */
-export function stopDecision(root, { run = runCheckCommand, stateFile, checks = CHECKS } = {}) {
+export function stopDecision(root, { run = runCheckCommand, stateFile, checks = CHECKS, hasTool = onPath, now = Date.now } = {}) {
+  const deadline = now() + CHECK_BUDGET_MS;
   const file = stateFile ?? path.join(git(root, ["rev-parse", "--absolute-git-dir"]).trim(), "copilot-guard-state.json");
   let state = {};
   try {
-    state = JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    // First run, or an unreadable file: start fresh.
+    state = JSON.parse(fs.readFileSync(file, "utf8")) ?? {};
+  } catch (err) {
+    if (err.code !== "ENOENT") diagnostic("unreadable stop state, rechecking", root);
   }
-  const save = () => fs.writeFileSync(file, JSON.stringify(state));
+  const save = (next) => {
+    const tmp = `${file}.${crypto.randomUUID()}`;
+    try {
+      fs.writeFileSync(tmp, JSON.stringify(next), { flag: "wx", mode: 0o600 });
+      fs.renameSync(tmp, file);
+    } catch {
+      diagnostic("stop state not saved, cache and retry limit may be unavailable", root);
+      try { fs.unlinkSync(tmp); } catch { /* No temporary file. */ }
+    }
+  };
   const changed = branchChanges(root);
   const due = checks.filter((c) => changed.some(c.applies));
   if (!due.length) return null;
   const print = fingerprint(root, changed);
-  if (state.verified === print) return null;
+  // Older entries could record a skipped check as a pass. Recheck them once.
+  if (state.allPassed === print) return null;
   // Consecutive blocks; a pass or twenty quiet minutes start a new streak.
-  const streak = Date.now() - (state.lastBlock ?? 0) < STREAK_MS ? (state.streak ?? 0) : 0;
-  if (streak >= MAX_BLOCKS) return null;
+  const streak = now() - (state.lastBlock ?? 0) < STREAK_MS ? (state.streak ?? 0) : 0;
 
+  let skipped = false;
   for (const check of due) {
-    if (!check.needs(root)) {
-      process.stderr.write(`guard: skipped ${check.command.join(" ")}: its tools are not installed here\n`);
+    const command = typeof check.command === "function" ? check.command(hasTool) : check.command;
+    if (check.needs && !check.needs(root)) {
+      skipped = true;
+      process.stderr.write(`guard: skipped ${command ? command.join(" ") : check.id}: its tools are not installed here\n`);
       continue;
     }
-    const result = run(root, check.command);
+    const remaining = deadline - now();
+    let result;
+    if (!command) result = { ok: false, code: "unavailable", output: "Need cargo and cc, or distrobox with devbox. Firmware was not checked." };
+    else if (remaining <= 0) result = { ok: false, code: "ETIMEDOUT", output: "The shared check deadline was reached." };
+    else result = run(root, command, remaining);
     if (result.ok) continue;
-    state = { streak: streak + 1, lastBlock: Date.now() };
-    save();
+    if (result.code === "ETIMEDOUT") diagnostic("stop check timed out", root);
+    if (result.code === 137 || result.code === "SIGKILL") diagnostic("stop check killed, possible timeout or memory limit", root);
+    if (streak >= MAX_BLOCKS) {
+      diagnostic("stop check still failing after three blocks, no pass recorded", root);
+      return null;
+    }
+    save({ streak: streak + 1, lastBlock: now() });
     const tail = result.output.trim().split("\n").slice(-30).join("\n");
     const last = streak + 1 >= MAX_BLOCKS ? " This hook will not block again for a while; report the failure." : "";
     return {
       decision: "block",
-      reason: `Before you finish: \`${check.command.join(" ")}\` fails on this branch (exit ${result.code}). Last lines:\n${tail}\n\nFix the cause and run it again. If you cannot, stop and say in your report that it fails and why; do not report the task as done.${last}`,
+      reason: `Before you finish: \`${command ? command.join(" ") : "firmware check"}\` fails on this branch (exit ${result.code}).\n${tail}\n\nFix the cause and run it again. If you cannot, report the failure and leave the task open.${last}`,
     };
   }
-  state = { verified: print };
-  save();
+  if (!skipped) save({ allPassed: print });
   return null;
 }
 
@@ -540,7 +636,8 @@ async function main() {
   try {
     input = raw.trim() ? JSON.parse(raw) : {};
   } catch {
-    process.stderr.write("guard: payload is not JSON; no decision\n");
+    if (mode === "pre-tool-use") process.stdout.write(`${JSON.stringify(askForInspection("invalid JSON payload"))}\n`);
+    else diagnostic("invalid JSON payload");
     return;
   }
   let out = null;
@@ -550,9 +647,10 @@ async function main() {
   if (out) process.stdout.write(`${JSON.stringify(out)}\n`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
-  main().catch((err) => {
-    process.stderr.write(`guard: internal error, no decision: ${err?.stack ?? err}\n`);
+const isCli = process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+if (isCli) {
+  main().catch(() => {
+    diagnostic("internal error, no decision");
   }).finally(() => {
     process.exitCode = 0;
   });

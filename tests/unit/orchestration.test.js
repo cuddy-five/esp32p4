@@ -1,4 +1,4 @@
-import { test, describe } from "node:test";
+import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -17,12 +17,17 @@ import {
 import { EXIT, main } from "../../src/cli.js";
 
 const enums = contractEnums();
+const tempPaths = [];
+after(() => {
+  for (const p of tempPaths) fs.rmSync(p, { recursive: true, force: true });
+});
 
 function withMutated(file, mutate) {
   const doc = YAML.parse(fs.readFileSync(file, "utf8"));
   mutate(doc);
   const tmp = path.join(os.tmpdir(), `cp-${path.basename(file)}-${process.pid}-${Math.random().toString(36).slice(2)}`);
   fs.writeFileSync(tmp, YAML.stringify(doc));
+  tempPaths.push(tmp);
   return tmp;
 }
 
@@ -421,6 +426,7 @@ describe("loader-enforced invariants", () => {
   const withText = (text) => {
     const tmp = path.join(os.tmpdir(), `cp-raw-${process.pid}-${Math.random().toString(36).slice(2)}.yaml`);
     fs.writeFileSync(tmp, text);
+    tempPaths.push(tmp);
     return tmp;
   };
 
@@ -496,6 +502,7 @@ describe("loader-enforced invariants", () => {
       assert.ok(loadApprovals({ file: f, enums }).problems.some((p) => p.path === "/" && /must be a YAML mapping/.test(p.message)));
     }
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-empty-policy-"));
+    tempPaths.push(dir);
     fs.mkdirSync(path.join(dir, ".github/control-plane/orchestration"), { recursive: true });
     fs.mkdirSync(path.join(dir, ".github/control-plane/policies"), { recursive: true });
     fs.writeFileSync(path.join(dir, ".github/control-plane/orchestration/state-machine.yaml"), "");
@@ -591,6 +598,7 @@ describe("loader-enforced invariants", () => {
 
   test("policy stages refuses to answer from an invalid policy", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-bad-policy-"));
+    tempPaths.push(dir);
     fs.mkdirSync(path.join(dir, ".github/control-plane/orchestration"), { recursive: true });
     fs.mkdirSync(path.join(dir, ".github/control-plane/policies"), { recursive: true });
     fs.copyFileSync(STATE_MACHINE_FILE, path.join(dir, ".github/control-plane/orchestration/state-machine.yaml"));

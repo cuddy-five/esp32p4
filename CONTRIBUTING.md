@@ -61,8 +61,8 @@ and manual dispatch:
 |---|---|
 | `test` | Existing unit/security tests pass, policy declarations agree with contracts, agent profiles stay within `tool-access.yaml`, and the change adds no whitespace errors. |
 | `validate-examples` | Example JSON documents satisfy their schemas. |
-| `lint-workflows` | Active GitHub Actions workflows pass actionlint. |
-| `firmware` | The Rust in `firmware/` is formatted, passes clippy with warnings as errors, passes its host tests and builds without `std` for the candidate ESP32-P4 target. It does not prove anything ran on a device. |
+| `lint-workflows` | Active GitHub Actions workflows pass actionlint and high-severity zizmor checks. |
+| `firmware` | The Rust in `firmware/` is formatted, passes clippy with warnings as errors, passes `cargo audit`, passes its host tests and builds without `std` for the candidate ESP32-P4 target. It does not prove anything ran on a device. |
 | `dependency-review` | Pull requests add no dependency with a known high-severity vulnerability. |
 | `settings-check` | Live settings can be read and compared. Drift is a notice; API/validation errors fail. |
 
@@ -106,4 +106,4 @@ and policies from its install directory, so a file missing from the
 `package.json` `files` list fails this check. Install needs registry access
 for the runtime dependencies.
 These commands take no additional flags and do not change GitHub settings.
-Workflow edits also need actionlint, as required by `AGENTS.md`.
+Workflow edits also need actionlint (as required by `AGENTS.md`) and high-severity zizmor checks.

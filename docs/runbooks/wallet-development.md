@@ -17,9 +17,10 @@ model's answer or a passing build into proof that a wallet is safe.
    in the issue or conversation; a separate document is optional.
 5. Follow [the team runbook](agent-team.md) for review and handoff. Check
    `.review-domains.json` on the PR's base branch: when `firmware.task_required`
-   is true, as it is for this repository, firmware PRs need the existing
-   validated task records. This guide does not waive that gate or require
-   extra forms for ordinary manual work.
+   is true, agree on the short [acceptance brief](../templates/wallet-task.md#when-task-records-are-required)
+   before formal planning; firmware PRs still need the existing validated task
+   records. This guide does not waive that gate or require extra forms for
+   ordinary manual work.
 
 Get a bounded source and check list from the repository root:
 
@@ -57,6 +58,8 @@ implementation specification. Do not copy its assumptions into a task.
   SHA-256. Do not replace transaction or address hashes with BLAKE2b.
 - **Stateless operation:** do not persist seeds, private keys or signing history.
   Secret handling needs a reviewed lifetime and memory-placement design.
+  The [draft recovery checks](recovery-tests.md) separate public examples
+  for #52 from later device tests.
 - **Public prototype:** leave the radio connected and assume it can transmit.
   Use the [camera feasibility plan](camera-feasibility.md) and
   `node scripts/camera-budget.js` for buffer estimates. Use public data only.

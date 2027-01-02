@@ -42,7 +42,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-          cache: npm
+          package-manager-cache: false
 
       - name: Install and verify all tests and policies
         run: |
@@ -84,7 +84,7 @@ jobs:
 
       - name: Attest build provenance with OIDC
         if: ${{ github.event_name == 'push' }}
-        uses: actions/attest-build-provenance@c07444ef71dc1d06d2c1b3ed69d1a0a77174d3d5 # v2.2.3
+        uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2 # v2.2.3
         with:
           subject-path: ${{ steps.package.outputs.tarball-path }}
 

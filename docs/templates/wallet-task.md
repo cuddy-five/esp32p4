@@ -32,9 +32,20 @@ branch's review domain requires them. See [wallet development](../runbooks/walle
 
 When `.review-domains.json` on the base branch marks `firmware` as
 `task_required`, a firmware pull request must commit records under
-`.github/control-plane/records/<task_id>/`. The lines above then go into those
-records. Copy the shapes from `.github/control-plane/contracts/examples/` and
-check every file with `node src/cli.js validate <file>`.
+`.github/control-plane/records/<task_id>/`. Before drafting `plan.json`, agree
+on a Markdown acceptance brief of at most 150 lines with the owner. Save it at
+a stable path or issue URL that the plan can reference. The brief names the
+outcome, scope, decisions and unknowns, and a matrix of conditions, expected
+behavior and independent proof, including relevant rejection and boundary
+cases. Resolve blocking choices before planning.
+
+Reference the brief in the plan's existing `summary` field; retain the
+contract's required scope, acceptance criteria, steps and checks in the
+records. Avoid copying the full matrix into the plan. Target at most 8 KiB for
+`plan.json`, without omitting information needed for review. This is a working
+practice, not an additional automated gate or an exception to task records.
+Copy the shapes from `.github/control-plane/contracts/examples/` and check every
+file with `node src/cli.js validate <file>`.
 
 | Worksheet line | Record and field |
 | --- | --- |
