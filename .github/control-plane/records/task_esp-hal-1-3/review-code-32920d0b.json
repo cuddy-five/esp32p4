@@ -1,0 +1,161 @@
+{
+  "contract": "review",
+  "schema_version": "1.0.0",
+  "id": "review_esp-hal-1-3-code-32920d0b",
+  "created_at": "2027-01-02T00:06:04Z",
+  "producer": {
+    "kind": "agent",
+    "role": "reviewer",
+    "name": "grok-build/esp-hal-1-3-code-reviewer",
+    "model": "Claude Opus 5.6"
+  },
+  "trace": {
+    "correlation_id": "trace_pr-60-esp-hal-1-3",
+    "parent_id": "handoff_esp-hal-1-3-impl-32920d0b"
+  },
+  "task_id": "task_esp-hal-1-3",
+  "plan_id": "plan_esp-hal-1-3-2",
+  "evidence_id": "evidence_dd6e6140ee4a4ab68047d026eb4aaa5e",
+  "subject": {
+    "sha": "32920d0be5f5b2a6888baa94f01b5482453fa69a",
+    "pull_request": {
+      "number": 61,
+      "url": "https://github.com/cuddy-five/esp32p4/pull/61",
+      "head_ref": "firmware/esp-hal-1.3.0",
+      "head_sha": "274697761ea2f190647161eaa6c217fdc651482e",
+      "base_ref": "main",
+      "base_sha": "01855195e23fed0a2fb86184fefee31143a77720"
+    }
+  },
+  "review_kind": "code",
+  "verdict": "approve_with_comments",
+  "confidence": 0.93,
+  "summary": "Reviewed the nine changed files at 32920d0b against 01855195, with my own builds of both commits. The unchanged gate passed from an empty target directory (57 tests), and target Clippy passed with warnings denied. The ELF has the same SHA-256 as the implementer's. All 171 registry checksums match the live index, the wallet-core tree is identical to the base, and the six test edits are equivalent. Plan finding p9 is resolved: .data now holds only constants, because the one writable variable it held on main moved to .bss. ESP image tools do not use the write flag. No blocking finding. Security audit, independent verification and the owner's merge decision remain.",
+  "findings": [
+    {
+      "id": "c1",
+      "severity": "info",
+      "category": "correctness",
+      "blocking": false,
+      "resolved": true,
+      "path": "firmware/p4-link/Cargo.toml",
+      "message": "Plan finding p9: the read-only .data is correct and does not matter for loading. The linker derives a section's flags from its inputs. On main, .data held constants plus one writable variable, esp_hal::debugger::DEBUGGER_LOCK (.data input, 4 bytes), so it was WAM. In esp-hal 1.3.0 that variable starts at zero and sits in .bss, which is WA in a read-write segment. The 0x6c bytes left in .data are switch tables and merged constants that esp_hal_rwdata.x places in RAM, so it is AM. A future writable .data input would make it writable again, as main shows. In the sources I read, esptool and espflash 4.4.0 select and merge sections by type, address and size, not by the write flag. The linker scripts leave loading .data to the second-stage bootloader (__sdata, __edata and __sidata are 0). The .stack load segment is also marked read-only, on main as well.",
+      "suggestion": "No change needed."
+    },
+    {
+      "id": "c2",
+      "severity": "low",
+      "category": "documentation",
+      "blocking": false,
+      "message": "The PR description is out of date. It lists the implementer evidence, handoff, hosted CI and the owner's plan approval as pending. The evidence and handoff are in the PR head, the plan approval comment exists, and the hosted firmware, test and dependency-review checks passed when I looked.",
+      "suggestion": "Update those lines before the owner's merge decision."
+    },
+    {
+      "id": "c3",
+      "severity": "low",
+      "category": "dependency",
+      "blocking": false,
+      "path": "firmware/Cargo.lock",
+      "message": "Known dependency notices remain, all already on main: nine advisories for heapless 0.9.3 (RUSTSEC-2026-0574 to 0582), unmaintained paste 1.0.15 and unsafe-libyaml 0.2.11, and withdrawn serde, serde_core and serde_derive 1.0.229. This change adds no advisory and no withdrawn version. No heapless code is linked into the ELF. The PR description does not name paste or unsafe-libyaml; the plan does.",
+      "suggestion": "Handle them in the separate dependency change the plan proposes."
+    },
+    {
+      "id": "c4",
+      "severity": "low",
+      "category": "documentation",
+      "blocking": false,
+      "path": ".github/skills/device-references/references/chip-esp32-p4.md",
+      "line": 114,
+      "message": "After the merge this row is wrong: it names esp-hal 1.2.2 as newest and says the workspace pins Rust 1.97.0. The file is outside this task's scope, and the plan already records the follow-up.",
+      "suggestion": "Update it in the planned documentation change, with the wider list in plan review 2 finding q2."
+    },
+    {
+      "id": "c5",
+      "severity": "info",
+      "category": "maintainability",
+      "blocking": false,
+      "path": "firmware/p4-link/Cargo.toml",
+      "line": 17,
+      "message": "The build script of esp-bootloader-esp-idf reads the clock and stores the build time and date in the compiled crate. The ELF does not contain them today, and two builds at different times and paths gave the same hash. If the application descriptor is added later with its default values, each build will differ.",
+      "suggestion": "Set SOURCE_DATE_EPOCH when a descriptor is introduced."
+    }
+  ],
+  "checklist": [
+    {
+      "item": "Toolchain 1.100.1, rust-version 1.100, other settings unchanged",
+      "criterion_id": "ac-1",
+      "satisfied": true,
+      "notes": "Read the full diff. Only the channel and rust-version lines change. Components, target, lints, release profile, clippy.toml, build.rs and the gate script have no diff."
+    },
+    {
+      "item": "esp-hal =1.3.0 with the same features, and only esp-bootloader-esp-idf =0.7.0 added",
+      "criterion_id": "ac-2",
+      "satisfied": true,
+      "notes": "Manifest and resolved tree checked. esp-hal public features are still esp32p4, rt and exception-handler. unstable and requires-unstable are off. esp-storage and embedded-storage are not in the lock. The chip feature now also turns on a private __ethernet feature; no Ethernet code is linked."
+    },
+    {
+      "item": "Lock sources, checksums, delta, advisories, withdrawn versions and new build-time code",
+      "criterion_id": "ac-3",
+      "satisfied": true,
+      "notes": "171 of 171 checksums match index.crates.io and all sources are crates.io (166 on the base). OSV was queried for every version; see c3. I read the build scripts of the updated Espressif crates (bootloader, hal, rom-sys, sync, riscv-rt, esp32p4) and searched the procedural macros and esp-config: no process or network use in the build path, and the writes I saw go to OUT_DIR. The security auditor covers this in depth."
+    },
+    {
+      "item": "wallet-core sources unchanged and dependency tree equal to the base",
+      "criterion_id": "ac-4",
+      "satisfied": true,
+      "notes": "git diff --exit-code is clean for src, Cargo.toml and tests/data. cargo tree for the chip target is identical (208 lines), as is the all-target tree with dev and build dependencies. Features of these crates in the whole-workspace tree are also identical."
+    },
+    {
+      "item": "Six equivalent test edits, 57 tests, 166 vectors",
+      "criterion_id": "ac-5",
+      "satisfied": true,
+      "notes": "Clippy 1.100.1 on the base rejects exactly these six calls. Both forms drop a trailing remainder. A scratch program compared old and new forms for lengths 0 to 39, including 480 mutable cases for .nth(level) against .get_mut(level), with no difference. Assertion and test counts are unchanged and no allow was added. 57 tests passed; 166 of 166 vectors reproduced."
+    },
+    {
+      "item": "Gate from an empty target directory and target Clippy",
+      "criterion_id": "ac-6",
+      "satisfied": true,
+      "notes": "rustc 1.100.1 (20ddd0171), LLVM 23.1.5. Gate exit 0; target Clippy exit 0 with -D warnings. The base gate on 1.97.0 also exits 0."
+    },
+    {
+      "item": "ELF structure, memory accounting and linked content",
+      "criterion_id": "ac-7",
+      "satisfied": true,
+      "notes": "SHA-256 584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615, 161836 bytes. ELF32 RISC-V EXEC, RVC, single-float ABI. Entry 0x40001dd2 = _start = _esp_bootloader_entry. No undefined symbols, no relocations. RAM 0x4ff40000 to 0x4ffadfc0 is filled without gaps: .trap 0xb10, .rwtext 0x3d4, .data 0x6c, .bss 4, .stack 0x6d06c, total 450496 bytes. Sections come only from core, esp-hal, esp-riscv-rt, riscv-rt, esp-sync, esp32p4, p4-link and the bootloader crate, whose sole input is a 7-byte note that is not loaded. No descriptor, wallet, network, storage, logging or allocator code. ROM function names appear only as fixed addresses."
+    },
+    {
+      "item": "firmware domain: no_std, no surprise heap or std",
+      "satisfied": true,
+      "notes": "No allocator or std in the ELF; wallet-core library code is unchanged."
+    },
+    {
+      "item": "firmware domain: a signing or key path must not panic",
+      "satisfied": true,
+      "notes": "No library code or panic-related lint changed. The compiled signing code for the chip was not inspected."
+    },
+    {
+      "item": "firmware domain: no keys or seeds in logs, Debug output or tests",
+      "satisfied": true,
+      "notes": "The diff adds no data, output or Debug code."
+    },
+    {
+      "item": "firmware domain: reviewer wrote no firmware; crypto judgement stays with the auditor",
+      "satisfied": true,
+      "notes": "No repository source was edited. The LLVM 22 to 23 effect on signing code is left to the security auditor."
+    }
+  ],
+  "scope_compliance": {
+    "within_scope": true,
+    "violations": []
+  },
+  "overseer_note": "I found nothing in this update that should stop the merge. This is advice; the security audit, the final independent check and your decision still come after it.\n\nI did not rely on the author's results. I built your current version and the new one from scratch. All 57 tests passed, all 166 signing examples matched the independent checker, and my chip program is identical, byte for byte, to the one the author recorded. Every downloaded package matches the public registry. The wallet library and everything it depends on are unchanged.\n\nThe six edited test lines do the same job as before. The new compiler rejects the old wording, and no check was removed.\n\nOne question was left for me: a block of memory called .data is now marked read-only. That is correct. The only changeable value in it moved to another block, which is still writable. What remains is fixed data, and the tools I checked that prepare a program for the chip do not use that mark.\n\nSmall things to tidy: the pull request text still lists finished steps as pending, and one reference page will name old versions after the merge. Some older package warnings remain. They were there before and this change adds none.\n\nNothing ran on your board. This shows that the program builds and is laid out as expected, not that it starts. The new compiler also builds the signing code for the chip, and nobody has run or inspected that result yet. That was already true before this change.",
+  "annotations": {
+    "elf_sha256": "584389800421776893ce786bb6b3acff171df37dc39395fa99dd976809047615",
+    "map": "The map of my build differs in hash from the handoff (534e72c25442037060f741419375b33664934504a12a9721eb9f3b497f034f42). It contains build paths, and my paths differ. I checked the ELF against my own map.",
+    "not_checked": "Boot, flashing or any device behaviour. Chip machine code of wallet-core, including constant-time behaviour. An actual image conversion with esptool or espflash: I read their source only. The startup path instruction by instruction. Full source of the updated packages. The claim that esp-hal 1.2.3 passes on Rust 1.97.0, which plan review 2 tested. npm test, example validation and policy check at this commit. Other ESP_HAL_CONFIG values, such as the 128 KiB cache setting noted in the previous code review.",
+    "environment": "Separate clone and empty target directories under /var/tmp/esphal13-code. Of the ESP_*, CARGO* and RUST* variables only CARGO_TERM_COLOR was set beforehand; I set CARGO_TARGET_DIR, TMPDIR and RUSTUP_AUTO_INSTALL=0. No user Cargo configuration file. Nothing was installed.",
+    "hosted_checks": "Read on 2027-01-01: all passed except task-gate, which the PR description says stays red until reviews and the merge approval are recorded.",
+    "tool_notes": "The shell printed the known dump_bash_state line. No denials.",
+    "model_basis": "Model name comes from the session context and was not independently verified. The author records the same model, so this review is independent by session and producer, not by model."
+  }
+}
