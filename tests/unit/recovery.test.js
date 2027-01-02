@@ -216,10 +216,11 @@ test("a handoff's next actions apply only until a later record moves the task on
   assert.doesNotMatch(assess(packet()).next_actions.join("\n"), /from handoff_/);
 });
 
-test("state machine limits are validated", () => {
+test("state machine limits are validated", (t) => {
   const sm = YAML.parse(fs.readFileSync(path.join(root, ".github/control-plane/orchestration/state-machine.yaml"), "utf8"));
   assert.deepEqual(sm.limits, { repair_rounds: 2, adjudication_attempts: 1 }, "ADR 0003: two repair rounds, one adjudication");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sm-limits-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, "state-machine.yaml");
   fs.writeFileSync(file, YAML.stringify({ ...sm, limits: { repair_rounds: -1 } }));
   const problems = loadStateMachine({ file }).problems.map((p) => p.path);
@@ -227,8 +228,9 @@ test("state machine limits are validated", () => {
   assert.ok(problems.includes("/limits/adjudication_attempts"));
 });
 
-test("task status CLI prints the report and exits 0; usage errors exit 1", async () => {
+test("task status CLI prints the report and exits 0; usage errors exit 1", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "task-status-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const files = packet().map((doc, i) => {
     const f = path.join(dir, `${i}.json`);
     fs.writeFileSync(f, JSON.stringify(doc));
@@ -332,8 +334,9 @@ test("an overseer's /halt fails the gates and blocks the task until /resume", ()
   assert.match(r.next_actions[0], /halted by owner .*confirm every worker and job stopped, then post \/resume/);
 });
 
-test("task status --pr reads the overseer's halt from the pull request", async () => {
+test("task status --pr reads the overseer's halt from the pull request", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "task-halt-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const files = packet().map((doc, i) => {
     const f = path.join(dir, `${i}.json`);
     fs.writeFileSync(f, JSON.stringify(doc));
