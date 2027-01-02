@@ -148,11 +148,15 @@ test("CI and scheduled scans use pinned scanners and check the full firmware loc
   const ci = jobs("ci.yml");
   const scheduled = jobs("agent-evals.yml")["firmware-audit"];
   const scanner = (job, tool, command) => {
-    const install = job.steps.findIndex((s) => s.with?.tool?.startsWith(tool + "@"));
+    const toolsOf = (step) => String(step.with?.tool ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+    const matchTool = (step) => toolsOf(step).find((t) => t.startsWith(tool + "@"));
+    const install = job.steps.findIndex((s) => Boolean(matchTool(s)));
     assert.ok(install >= 0);
     const setup = job.steps[install];
     assert.match(setup.uses, /^taiki-e\/install-action@[a-f0-9]{40}$/);
-    assert.match(setup.with.tool, /@\d+\.\d+\.\d+$/);
+    for (const entry of toolsOf(setup)) {
+      assert.match(entry, /^[A-Za-z0-9_-]+@\d+\.\d+\.\d+$/);
+    }
     assert.equal(setup.with.checksum, true);
     assert.equal(setup.with.fallback, "none");
     const scan = job.steps.findIndex((s) => s.run === command);
@@ -161,10 +165,14 @@ test("CI and scheduled scans use pinned scanners and check the full firmware loc
       assert.equal(item.if, undefined);
       assert.equal(item["continue-on-error"] ?? false, false);
     }
-    return setup.with.tool;
+    return matchTool(setup);
   };
   const audit = (job) => scanner(job, "cargo-audit", "cargo audit --file firmware/Cargo.lock");
   assert.equal(audit(ci.firmware), audit(scheduled));
+  assert.match(
+    scanner(ci.firmware, "cargo-deny", "cargo deny --manifest-path firmware/Cargo.toml --config .github/deny.toml --locked check bans licenses sources"),
+    /^cargo-deny@\d+\.\d+\.\d+$/,
+  );
   scanner(ci["lint-workflows"], "zizmor", "zizmor --offline --strict-collection --min-severity high .");
 });
 
