@@ -143,8 +143,7 @@ is a bug in every repository that enrols.
 Layout: `.github/control-plane/` holds contracts, orchestration, policies,
 and settings. `src/` is the CLI and library (plain ESM, Node 20+, no build).
 `tests/unit/` and `tests/security/` are `node:test` suites. `docs/` holds
-architecture, threat models, runbooks, and ADRs. Files with a `.disabled`
-suffix are placeholders; enable them only when the task calls for it.
+architecture, threat models, runbooks, and ADRs.
 
 Copilot runs `.github/hooks/tool-policy.json` before every tool call. It denies
 eFuse writes, credential reads, `/approve` comments, merges, force pushes and

@@ -18,9 +18,10 @@ covers the tools that support the work.
 
 ## Starting point
 
-At [main after #56](https://github.com/cuddy-five/esp32p4/tree/c7ccb218983a9824e6b1168aa27b8c75168fa8d1)
-the project has a tested Rust library and a separate experiment. **There is
-no release approved for holding funds.**
+At [main after #61](https://github.com/cuddy-five/esp32p4/tree/788ab86408d179b42dd5e1ef07053c9e3c40a5ee)
+the project has a tested Rust library, a separate experiment and a build-only
+high-performance core link check. Nothing has executed on the physical board.
+**There is no release approved for holding funds.**
 
 | What is merged | What it proves | What remains open |
 | --- | --- | --- |
@@ -28,6 +29,7 @@ no release approved for holding funds.**
 | [PSBT v0 reader and checks #42](https://github.com/cuddy-five/esp32p4/pull/42) | Checks transaction file structure, amounts, fees, script types and permitted hash declarations. | The computer can lie about keys and spent outputs. |
 | [Origin inspector and isolated trial #46](https://github.com/cuddy-five/esp32p4/pull/46) | Checks a claimed public key and path against a script. The [trial](experiments/signing-crates/README.md) uses public examples. | A malicious host can invent a consistent claim. The trial is a link probe and must never be flashed. |
 | [Ownership test brief #47](docs/runbooks/bip84-ownership-tests.md) and [account matching #48](https://github.com/cuddy-five/esp32p4/pull/48) | Checks all inputs and claimed outputs against a separately trusted BIP84 account. | A trusted local account source, private derivation and signing are still pending. |
+| [p4-link #58](https://github.com/cuddy-five/esp32p4/pull/58) and [esp-hal 1.3.0 #61](https://github.com/cuddy-five/esp32p4/pull/61); [link task records](.github/control-plane/records/task_p4-hp-link/) and [upgrade task records](.github/control-plane/records/task_esp-hal-1-3/) | Builds and links a high-performance core executable using esp-hal 1.3.0 and Rust 1.100.1 as preparation for [board work #51](https://github.com/cuddy-five/esp32p4/issues/51). | Build/link only; no boot, peripheral or physical board behavior has been demonstrated. |
 
 **Current focus** — [Board and camera feasibility](docs/runbooks/camera-feasibility.md).
 The C6 may stay attached for public development. Assume it can transmit.

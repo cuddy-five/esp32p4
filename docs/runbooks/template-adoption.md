@@ -91,11 +91,10 @@ README placeholders and example tags are not a published release promise.
 
 ## Stop the template here
 
-Remaining `.disabled` files are deliberate placeholders. Agent charters,
-automated routing, evidence collection, merge gates, recovery, consumer
-adapters, and bootstrap need their own tasks. Application build, release,
-and deployment choices belong to the repository built on this foundation.
-Do not enable placeholders just to make every file nonempty.
+Agent charters, automated routing, evidence collection, merge gates, recovery,
+consumer adapters, and bootstrap need their own tasks. Application build,
+release, and deployment choices belong to the repository built on this
+foundation.
 
 Prove the manual process next with one small documentation change:
 
