@@ -17,10 +17,13 @@ model's answer or a passing build into proof that a wallet is safe.
    in the issue or conversation; a separate document is optional.
 5. Follow [the team runbook](agent-team.md) for review and handoff. Check
    `.review-domains.json` on the PR's base branch: when `firmware.task_required`
-   is true, agree on the short [acceptance brief](../templates/wallet-task.md#when-task-records-are-required)
-   before formal planning; firmware PRs still need the existing validated task
-   records. This guide does not waive that gate or require extra forms for
-   ordinary manual work.
+   is true, agree with the owner on a Markdown acceptance brief of at most
+   150 lines before drafting `plan.json`. Include the outcome, allowed files,
+   rejection cases and checks in a matrix, modeled on the
+   [BIP84 ownership test brief](bip84-ownership-tests.md). Reference it in a
+   compact plan rather than copying the matrix. Firmware PRs still need the
+   existing validated task records; this does not add a gate or require extra
+   forms for ordinary manual work. See the [worksheet](../templates/wallet-task.md#when-task-records-are-required).
 
 Get a bounded source and check list from the repository root:
 

@@ -17,8 +17,8 @@ making a chat transcript into policy or an old approval into new permission.
   It does not authenticate authors, verify links or hashes, enforce supported
   schema versions, prove test execution, or decide whether an approval is valid.
 - The [context directories](../../.github/control-plane/context/) contain
-  empty `.gitkeep` files. [Retention](../../.github/control-plane/policies/retention.yaml.disabled)
-  remains disabled. [`.gitignore`](../../.gitignore) excludes `.runtime/`.
+  empty `.gitkeep` files. No retention policy is configured.
+  [`.gitignore`](../../.gitignore) excludes `.runtime/`.
 - [Approvals policy](../../.github/control-plane/policies/approvals.yaml)
   requires a human merge decision at every risk level. High and critical risk,
   and sensitive paths or tags, can require earlier decisions. Approval expires

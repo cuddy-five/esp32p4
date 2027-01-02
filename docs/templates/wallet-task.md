@@ -37,7 +37,8 @@ on a Markdown acceptance brief of at most 150 lines with the owner. Save it at
 a stable path or issue URL that the plan can reference. The brief names the
 outcome, scope, decisions and unknowns, and a matrix of conditions, expected
 behavior and independent proof, including relevant rejection and boundary
-cases. Resolve blocking choices before planning.
+cases and checks. Model it on the [BIP84 ownership test brief](../runbooks/bip84-ownership-tests.md).
+Resolve blocking choices before planning.
 
 Reference the brief in the plan's existing `summary` field; retain the
 contract's required scope, acceptance criteria, steps and checks in the

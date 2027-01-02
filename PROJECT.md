@@ -59,7 +59,8 @@ nor whether a coin is unspent.
   [#58](https://github.com/cuddy-five/esp32p4/pull/58) added the build-only
   [p4-link](firmware/p4-link) executable and linker map.
   [#61](https://github.com/cuddy-five/esp32p4/pull/61) moved that check to
-  esp-hal 1.3.0 and Rust 1.100.1. It proves linking only. Before a board
+  esp-hal 1.3.0 and Rust 1.100.1. This is a high-performance core build/link
+  check only; nothing has executed on the physical board. Before a board
   trial, identify the PCB and check the [startup advisory](.github/skills/device-references/references/chip-esp32-p4.md#before-the-first-boot).
 - The `firmware` review domain is `task_required`: a pull request that changes
   `firmware/` and commits no task records fails `task-gate`. Use the

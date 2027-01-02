@@ -72,7 +72,7 @@ These folders have different jobs. We can use several without creating competing
 | `.github/actions/` | Reusable steps called by those GitHub jobs. |
 | `.github/control-plane/` | The shared rules, record formats, settings and declared work stages. |
 | `src/` | The code that reads and applies those rules. Hooks and workflows should call the same code where practical. |
-| `docs/templates/` | Examples and guidance for the Foundry; not a second editable master copy of each live agent. |
+| `docs/templates/` | Project brief and wallet task worksheet; not a second editable master copy of each live agent. |
 
 Keep the rules in one place and reuse the code that checks them. For example, a hook can ask the existing control-plane code whether a proposed action is allowed. The hook should not invent a separate version of the approval rules. We still need to build and check the parts that are missing.
 

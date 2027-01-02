@@ -98,9 +98,6 @@ See [operating limits](docs/decisions/0003-agent-operating-limits.md).
 | Finished work cannot sit unseen on a branch | `control-plane overview` lists branches with unmerged work and no pull request | available |
 | Mutating anything requires an explicit flag | `--yes` on apply; `settings-sync` applies only on manual dispatch behind an environment | available |
 
-Every file with a `.disabled` suffix, mostly under `.github/`, is a placeholder
-for a later stage (agent charters, routing, budgets, tool policy, recovery).
-
 ## For the overseer
 
 You are not expected to read the code. You are expected to:
@@ -184,7 +181,7 @@ the next stage.
 | `docs/plans/` | Accepted skills-and-tools design and wallet research input |
 | `docs/threat-models/` | `adversarial-loop.md` |
 | `docs/runbooks/` | Manual team process, agent use and tools, overseer decisions, evidence reporting, settings sync, and template adoption |
-| `docs/templates/` | Project brief to copy to `PROJECT.md`, plus upstream agent and prompt examples for the Foundry |
+| `docs/templates/` | Project brief and wallet task worksheet |
 | `docs/decisions/` | ADRs |
 
 ## Token requirements

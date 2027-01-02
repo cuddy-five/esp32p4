@@ -11,7 +11,6 @@
 | `tests/` | Comprehensive test suites using native `node:test` (`unit/`, `security/`, `helpers/`) | [tests/unit/](../../tests/unit), [tests/security/](../../tests/security) |
 | `docs/` | Architecture documents, ADRs, runbooks, plans, threat models, agent documentation, and codebase knowledge | [docs/architecture/](../../docs/architecture), [docs/decisions/](../../docs/decisions), [docs/codebase/](../../docs/codebase) |
 | `scripts/` | Scaffolding for runtime bootstrap, adapters, and gates | [scripts/](../../scripts) |
-| `.devcontainer/` | Development container configurations (`Dockerfile.disabled`, `devcontainer.json.disabled`) | [.devcontainer/](../../.devcontainer) |
 | `AGENTS.md` | Primary contract and working agreement for all agents operating in this repository | [AGENTS.md](../../AGENTS.md) |
 | `PROJECT.md` | Authoritative project brief detailing current scope, active enforcements, and team structure | [PROJECT.md](../../PROJECT.md) |
 | `GLOSSARY.md` | Canonical control-plane domain terminology | [GLOSSARY.md](../../GLOSSARY.md) |

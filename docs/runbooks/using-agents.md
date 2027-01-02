@@ -101,8 +101,8 @@ permission to write, publish, install, or change GitHub.
 - `.github/prompts/` — reusable prompt files; client support varies.
 - [Agent tools and setup](agent-tools.md) — each agent's skills and tools, what
   was tried live, and the setup steps.
-- `docs/templates/` — upstream agent and prompt examples for the Foundry; the
-  live Foundry profile is `.github/agents/custom-agent-foundry.agent.md`.
+- `docs/templates/` — the project brief and wallet task worksheet. The live
+  Foundry profile is `.github/agents/custom-agent-foundry.agent.md`.
 
 The [manual team runbook](agent-team.md) explains the broader working
 agreement and future process.
