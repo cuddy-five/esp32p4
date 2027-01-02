@@ -15,6 +15,9 @@ const SOURCES = Object.freeze({
   domains: [".review-domains.json", "current task_required setting and required reviewers"],
   firmware: ["scripts/gates/firmware-check.sh", "actual firmware gate commands"],
   toolchain: ["firmware/rust-toolchain.toml", "compiler, components and cross-build target"],
+  p4Manifest: ["firmware/p4-link/Cargo.toml", "target-specific HAL and linker dependencies"],
+  p4Build: ["firmware/p4-link/build.rs", "linker script, target selection and p4-link.map output"],
+  p4Entry: ["firmware/p4-link/src/main.rs", "build-only entry point and panic behavior, no boot evidence"],
   fork: [`${REFERENCES}fork-rules.md`, "pinned fork rules, vector provenance and uncovered cases"],
   standards: [`${REFERENCES}bitcoin-standards.md`, "primary BIP/RFC sources and vectors"],
   scope: ["docs/decisions/0004-first-signing-scope.md", "accepted first signing scope (owner, 2026-11-15): what the first signer accepts, and the refusal table that is its test list"],
@@ -38,8 +41,8 @@ const ROUTES = Object.freeze({
     stop: "Stop if entropy conditions, dependency suitability or secret lifetimes are unknown. Source claims and host tests do not prove physical entropy quality, memory isolation or erasure.",
   },
   hardware: {
-    sources: ["board", "chip", "camera", "budget"],
-    focus: "Keep the C6 unused. Public test data only. Run node scripts/camera-budget.js for estimates. Match the physical board and silicon revision to pinned wiring and errata before choosing a driver or register map.",
+    sources: ["board", "chip", "p4Manifest", "p4Build", "p4Entry", "camera", "budget"],
+    focus: "Keep the C6 unused. Public test data only. Run node scripts/camera-budget.js for estimates. Check startup code against AR2026-009 before boot. Match the physical board and silicon revision to pinned wiring and errata before choosing a driver or register map.",
     stop: "Stop on unverified pins, unproven camera driver support, power rails or revision compatibility. Require device measurements for board claims; a cross-build is not a boot test. Hardware rework, flashing and eFuse changes need their own owner authorization.",
   },
   interface: {

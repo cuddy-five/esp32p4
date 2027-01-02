@@ -61,6 +61,10 @@ Retrieved 2026-11-03.
     https://documentation.espressif.com/AR2026-004_Compatibility_Advisory_for_ESP32-P4_Chip_Revision_v3.2_EN.html
     (downloaded 2026-11-14, SHA-256
     `163ab3069d06f37059f758e1bf35e3bb151f1e602d3f49b8c07645136d9cf6d8`).
+    The PDF returned on 2027-01-01 hashes to
+    `d86600fb92b0848948b26b899aebec2a6a4393bb50507e15238e2b9d5fd3b9e5`;
+    the earlier bytes were not reverified. The watchdog claims below were
+    checked against the 2027 download.
 14. **ESP32-P4 Chip Revision v3.x User Guide v1.1** (2026-08):
     https://documentation.espressif.com/esp32-p4-chip-revision-v3.x_user_guide_en.html
     (downloaded 2026-11-14, SHA-256
@@ -81,6 +85,18 @@ Retrieved 2026-11-03.
     https://github.com/esp-rs/esp-hal/pull/6739, head `27c3233e`, opened
     2026-11-10. Open, with no maintainer review, when read on 2026-11-15. Its
     description is its author's claim; this project has run none of it.
+18. **ESP32-P4 v3.2 errata**, [revision index](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/_tags/v3-2.html)
+    and the individual pages linked below, read 2027-01-01. Their descriptions
+    were also checked against Espressif's
+    [source at `43d5bd834b5a3b6a52a06e2d6e0f66246d049243`](https://github.com/espressif/esp-chip-errata/tree/43d5bd834b5a3b6a52a06e2d6e0f66246d049243/docs/en/03-errata-description).
+    These describe vendor-reported behavior, not tests on the owner's board.
+19. **Espressif security advisory AR2026-006**, V1.1, 2026-07-28:
+    https://documentation.espressif.com/AR2026-006_Security_Advisory_Concerning_ECDSA_Secure_Boot_Issue_in_ESP32-H2_ESP32-C5_ESP32-C61_ESP32-P4_ESP32-S31_EN.pdf
+    (read 2027-01-01, SHA-256
+    `f3a1fd0f1e698edce3252983c99eeaba7aefa96c193c8e25bb14018f214ac6d4`).
+20. **Espressif [startup advisory AR2026-009](https://documentation.espressif.com/ar2026-009_bug_advisory_concerning_esp32-p4_applications_reading_stale_data_in_l1_cache_at_startup_en.pdf)**,
+    V1.0, 2026-11-20. Checked the affected scenarios and fix table on
+    pages 2–3 against the vendor PDF on 2027-01-01.
 
 ## Target silicon: revision v3.2
 
@@ -92,15 +108,45 @@ the revision of the chip you actually hold before relying on this section.
 | v3.2 is wafer version major 3, minor 2 in eFuse; its package carries manufacturing code `X H XX` or `X J XX`. ESP-IDF prints the revision at boot. | Verified | (9) identification Tables 1 and 2; (4) `WAFER_VERSION_MAJOR_LO`/`_HI`, `WAFER_VERSION_MINOR` |
 | v3.x firmware is not compatible with v0.x and v1.x chips. ESP-IDF builds for v3.x by default (minimum revision v3.1, maximum v3.99); it has no v3.2-specific setting. | Verified | (10) `Kconfig.hw_support`: "Revisions higher than 3.0 (included) is not compatible with 0.x and 1.x", `default ESP32P4_REV_MIN_301`, `ESP32P4_REV_MAX_FULL` 399 |
 | ESP-IDF's `COMPATIBILITY.md` lists only P4 v1.0 and v1.3, not v3.x | Verified | (10) |
-| **ECDSA_DS-836 (v3.0-v3.2, "No fix scheduled"): the hardware ECDSA peripheral accepts the signature `r, s = 0 or n` for any message and key. Espressif's workaround: use RSA Secure Boot, not ECDSA.** | Verified | (9) ECDSA_DS-836 page |
+| **ECDSA_DS-836 (v3.0-v3.2, "No fix scheduled"): the hardware ECDSA peripheral accepts the signature `r, s = 0 or n` for any message and key. Espressif's workaround: use RSA Secure Boot, not ECDSA.** AR2026-006 identifies ROM-based ECDSA Secure Boot on P4 revisions through v3.2 as affected; it says its application-layer ECDSA driver validates inputs. This does not establish safety for an unverified HAL. | Verified (as declared) | (9) ECDSA_DS-836 page; (19) |
 | ROM-816 (v3.2 only): the `rom_download_xpd_on` eFuse, new in v3.2, can hang the chip. Program it only if Secure Download Mode is required, and power-cycle fully before a USB download after programming it. | Verified | (9) ROM-816 page |
-| v3.2 is not affected by APM-560 or DMA-767, the permission-unit errata of v3.0 and earlier, so the APM advice below applies | Verified for the errata table; Inferred for the advice | (9) errata summary, v3.2 column |
+| v3.2 is not affected by APM-560 or DMA-767, which were fixed in v3.1; it is affected by the separate APM-885 limitation below. | Verified | (9) errata summary; (18) APM-885 |
 | Register maps for v3: ESP-IDF's `hw_ver3` headers and the version-3 SVD | Verified (location) | (7), (8) |
 | The v3.x sub-revisions share one hardware design. A v1.x chip and a v3.x chip cannot run the same firmware image. | Verified | (13) "The hardware of different sub-revisions within ESP32-P4 v3.x is fully compatible"; (14) §2.1.2 |
 | A v3.x chip needs a v3.x board: pin 54 changed from not connected to `VDD_HP_1`, and the DCDC circuit gained parts | Verified | (14) §2.1.1. Whether the owner's board is that design is not checked. |
 | The v3.2 ROM powers the flash on by itself for a download. esptool needs v5.3.dev3 or v4.12.dev2, or later. | Verified | (13) §1. Whether `espflash` can flash a v3.2 chip is **unverified**. |
-| v3.2 fixes a ROM fault in the RTC watchdog setup: on v3.1 and earlier the timeout is twice the configured value. Firmware that always compensates waits half as long on v3.2 and can reset during boot. | Verified | (13) §2. Check how the chosen HAL sets the LP watchdog. |
+| v3.2 fixes a ROM fault in the RTC watchdog setup: on v3.1 and earlier the timeout is twice the configured value. Firmware that always compensates waits half as long on v3.2 and can reset during boot. If the slow clock is configured for an external 32 kHz crystal that is absent or fails to oscillate, detection can exceed the shortened timeout and cause repeated LP watchdog resets. Espressif lists ESP-IDF v6.1, v6.0.1 and v5.5.5 as minimums for the respective master, v6.0 and v5.5 branches, and a temporary configuration mitigation. The chosen HAL and board clock configuration remain unverified. | Verified (as declared) | (13) §2 and required-version table |
 | v3.x has 32 PMP entries, 8 address ranges in the peripheral APM (was 2), and a separate RNG module with its own permission bit | Verified (as declared) | (14) §1.1, §1.11, §1.18 |
+
+### Additional v3.2 errata
+
+The following are reported by Espressif for v3.2; the workarounds and their
+applicability to this board or its eventual firmware have not been tested here.
+
+| Erratum | Vendor-reported behavior | Status and source |
+| --- | --- | --- |
+| APM-885 | GDMA-AXI reads from LCD_CAM, GP-SPI2, GP-SPI3, PARLIO, AES and SHA share the DUMMY master's read permission; individual peripheral read permission registers cannot restrict them separately. | Verified (as declared), no fix scheduled; [APM-885](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/03-errata-description/esp32p4/gdma-axi-read-permission-registers-do-not-control-individual-peripherals.html) |
+| ANALOG-898 | With VDD_BAT supplying Deep-sleep and VDD_LP unpowered, VDD_LP can be back-driven to about 2.5 V, causing leakage if it shares a supply with other devices. | Verified (as declared), fix planned for the next revision; [ANALOG-898](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/03-errata-description/esp32p4/vdd-lp-back-drive-when-vdd-bat-supplies-deep-sleep.html) |
+| CACHE-829 | A manual cache write-back can skip a dirty cache line, leaving external memory stale. Espressif specifies two successive write-backs with no writes to the region during the operation. | Verified (as declared), no fix scheduled; [CACHE-829](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/03-errata-description/shared/cache-writeback-may-skip-a-cache-line.html) |
+| CACHE-890 | When the CPU runs faster than L2 memory, concurrent L1 data-cache users can stall in arbitration modes 1–3. Espressif recommends mode 0 for `CACHE_L1_DCACHE_ARB_MODE`. Other users may wait longer on cache misses or preloads. | Verified (as declared), fix planned for the next revision. [CACHE-890](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/03-errata-description/shared/cache-arbiter-livelock-under-concurrent-master-access.html) |
+| ECC-893 | The P-384 accelerator can return an incorrect point-multiplication result while reporting success. | Verified (as declared), no workaround; fix planned for the next revision; [ECC-893](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/03-errata-description/shared/ecc-p384-point-multiplication-incorrect-result.html) |
+| ECDSA_DS-900 | Hardware verification can reject a valid signature when `R.x` is at least the curve order. | Verified (as declared), no workaround; fix planned for the next revision; [ECDSA_DS-900](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/03-errata-description/shared/ecdsa-verification-rejects-valid-signature-when-rx-ge-n.html) |
+| RMT-897 | When the RMT and APB clocks are asynchronous, an RMT channel can briefly report a false memory-empty or memory-full status without an error interrupt. | Verified (as declared), no fix scheduled; [RMT-897](https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/03-errata-description/shared/rmt-false-memory-empty-or-full-status.html) |
+
+### Before the first boot
+
+**Verified (as declared) in (20).** With affected ESP-IDF startup code, stale
+L1 data can disrupt power or memory setup before the application is ready.
+Risk rises if the bootloader skips image validation or if **every** segment
+loaded into L2MEM is smaller than 64 KiB. The first Secure Boot digest step
+also matters when flash encryption is absent or already enabled. One good
+boot cannot rule this out.
+
+Check the exact bootloader and application startup code against the vendor's
+fix table. Either can carry the ESP-IDF fix. For example, the v6.1 branch
+fix is `1e74088` (v6.1.1). **Unverified for this board.** The Rust link check
+does not establish which bootloader will run, whether a fix is present or
+whether a cache operation in Rust `main` would be early enough.
 
 ## Rust `no_std` support (esp-hal)
 
@@ -111,7 +157,8 @@ project's own claim; nobody has run it on the owner's board.
 | --- | --- | --- |
 | The Rust target for the HP cores is `riscv32imafc-unknown-none-elf`, the target `firmware/rust-toolchain.toml` installs | Verified | (11) `[device] target` |
 | esp-hal supports the P4 at chip revision v3.0 and later only. It refuses to run on a lower revision by default. | Verified | (11) `support_note = "Revisions below v3.0 are not supported."`; (12) feature `esp32p4`, "chip revision >= v3.x", and `ESP_HAL_CONFIG_MIN_CHIP_REVISION` default 300 |
-| Newest release: esp-hal 1.2.2 (2026-09-18), with the `esp32p4` feature, licence MIT OR Apache-2.0, minimum Rust 1.95.0 (the workspace pins 1.97.0) | Verified | crates.io registry record, read 2026-11-14; checksum `c9e3dfd511fed638fe41fdb4595f8c7f0cbb488d0f0cf2bbc063d76d805057cf` |
+| Earlier link check used esp-hal 1.2.2 (2026-09-18), with the `esp32p4` feature, licence MIT OR Apache-2.0, minimum Rust 1.95.0 | Verified | crates.io registry record, read 2026-11-14; checksum `c9e3dfd511fed638fe41fdb4595f8c7f0cbb488d0f0cf2bbc063d76d805057cf` |
+| After [#61](https://github.com/cuddy-five/esp32p4/pull/61), the link check pins esp-hal 1.3.0 and Rust 1.100.1. It uses esp-bootloader-esp-idf 0.7.0 for the linker script only. Recheck older driver claims below before choosing a peripheral API. | Verified for the build inputs | Read [p4-link](https://github.com/cuddy-five/esp32p4/tree/788ab86408d179b42dd5e1ef07053c9e3c40a5ee/firmware/p4-link), the lockfile and toolchain file on 2027-01-01. |
 | Marked **supported**: GPIO, UART, SPI master, I2C master. In 1.2.0 these are stable API, with `rng`, `efuse`, `clock` and `time`. | Verified (as declared) | (11) `support_status`; (12) module list |
 | Marked **partial**, and unstable API in 1.2.0: SD/MMC host, PSRAM, flash, DMA, timers, USB, MIPI-DSI, sleep, and the SHA, AES, ECC and RSA accelerators | Verified (as declared) | (11); (12). SD/MMC lacks 1.8 V signalling and delay tuning (esp-hal issue 6774, read 2026-11-14). |
 | The RNG driver is partial: its read throttling is not tuned for the P4 and nothing tests the quality of its output. It reads the `LP_TRNG` block. | Verified (as declared) | (11) `[device.rng]`, `{ name = "RNG", pac = "LP_TRNG" }`; esp-hal issue 5979, read 2026-11-14 |
@@ -183,5 +230,5 @@ never from this file or the manual's tables.
 | **The LP core and the DMA masters, both USB OTG controllers included, can reach HP L2MEM, external flash and PSRAM.** Only the APM permission unit limits them, and nothing limits the LP core's access to LP SRAM. HP SPM is the one RAM neither can reach. | Verified | (6) §9.3.1, §9.3.4, Table 20.1-1 |
 | **LP SRAM stays powered in every power mode, Deep-sleep included**; HP L2MEM can be kept powered in Light-sleep | Verified | (6) §15.3, §9.3.2 |
 | Power domains: HP CPU, `PD_TOP` (bus, HP peripherals, ROM), six L2MEM sub-domains, `PD_HP_CNNT` (USB, SDIO), LP peripherals (with the LP core) and always-on (PMU, RTC). Deep-sleep turns off all but always-on. | Verified | (6) §15.4.1.2, Table 15.5-1 |
-| For key handling: set up PMP and APM before secrets enter L2MEM or PSRAM, keep secrets out of LP SRAM, and wipe them before any sleep | Inferred | From the rows above |
+| For key handling: set up PMP and APM before secrets enter L2MEM or PSRAM, keep secrets out of LP SRAM, and wipe them before any sleep. APM-885 limits per-peripheral GDMA-AXI read isolation; this is not a validated protection design. | Inferred | From the rows above and (18) APM-885 |
 | Not reviewed: PMP and APM setup, the LP TRNG block that ESP-IDF's v3 map adds at `0x5012_6000`, and whether LP SRAM keeps its data on `VDD_BAT` alone | **Unverified** | Tracked in [#21](https://github.com/cuddy-five/esp32p4/issues/21) |

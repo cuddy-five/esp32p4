@@ -61,6 +61,12 @@ test("source routing separates signing rules from peripheral work", () => {
   const hardware = buildWalletContext("hardware");
   assert.match(hardware, /references\/chip-esp32-p4\.md/);
   assert.match(hardware, /references\/board-waveshare/);
+  for (const file of ["Cargo.toml", "build.rs", "src/main.rs"]) {
+    assert.ok(hardware.includes(`firmware/p4-link/${file}`));
+  }
+  assert.match(hardware, /AR2026-009/);
+  assert.match(hardware, /no boot evidence/);
+  assert.doesNotMatch(signing, /p4-link/);
   assert.doesNotMatch(hardware, /scripts\/unified_sighash_check\.py/);
   assert.doesNotMatch(hardware, /docs\/decisions\/0004/);
   assert.match(hardware, /device measurements/);

@@ -25,9 +25,11 @@ for board work or `--help` for all topics.
 Keep the outcome, allowed paths, acceptance checks and next role in one short
 agreement. The [wallet task worksheet](docs/templates/wallet-task.md) helps an
 agent prepare it; it is not extra mandatory paperwork. When the base branch's
-review domain requires task records, use the existing validated contracts and
-[manual team runbook](docs/runbooks/agent-team.md). Check the live PR before
-resuming it; a local note cannot reveal a later halt or changed commit.
+review domain requires firmware task records, first agree on the short
+[acceptance brief](docs/templates/wallet-task.md#when-task-records-are-required),
+then use the existing validated contracts and [manual team runbook](docs/runbooks/agent-team.md).
+Check the live PR before resuming it; a local note cannot reveal a later halt
+or changed commit.
 
 ## Product constraints
 
@@ -42,9 +44,9 @@ resuming it; a local note cannot reveal a later halt or changed commit.
 | Bounded hostile input | Transaction, PSBT and optical inputs need explicit size and work limits, checked arithmetic, rejection tests and no runtime panics. Parsing success is not permission to sign. |
 | Independent checks | The owner selects Astra or Copilot. Copilot uses Auto with Intelligence. Code review, security audit and verification require independent producers in separate sessions. Record observed model and family or mark them unknown under [ADR 0003](docs/decisions/0003-agent-operating-limits.md). |
 
-## Observed repository state — 2026-12-31
+## Observed repository state — 2027-01-01
 
-At [main after #56](https://github.com/cuddy-five/esp32p4/tree/c7ccb218983a9824e6b1168aa27b8c75168fa8d1)
+At [main after #61](https://github.com/cuddy-five/esp32p4/tree/788ab86408d179b42dd5e1ef07053c9e3c40a5ee)
 the [wallet library](firmware/wallet-core/src/lib.rs) reads transactions and
 PSBT v0, checks policy and origins, matches claims against a separately
 trusted BIP84 public account and reproduces 166 unified digest vectors.
@@ -53,8 +55,12 @@ independent reviews. No seed recovery, private derivation or signing path
 is implemented. Public account matching proves neither private-key possession
 nor whether a coin is unspent.
 
-- The pinned firmware gate checks formatting, lints, host tests and a RISC-V
-  library build. There is no bootable wallet image.
+- The firmware gate checks formatting, lints, host tests and a RISC-V build.
+  [#58](https://github.com/cuddy-five/esp32p4/pull/58) added the build-only
+  [p4-link](firmware/p4-link) executable and linker map.
+  [#61](https://github.com/cuddy-five/esp32p4/pull/61) moved that check to
+  esp-hal 1.3.0 and Rust 1.100.1. It proves linking only. Before a board
+  trial, identify the PCB and check the [startup advisory](.github/skills/device-references/references/chip-esp32-p4.md#before-the-first-boot).
 - The `firmware` review domain is `task_required`: a pull request that changes
   `firmware/` and commits no task records fails `task-gate`. Use the
   [wallet task worksheet](docs/templates/wallet-task.md) to prepare them.

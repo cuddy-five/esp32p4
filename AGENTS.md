@@ -47,6 +47,10 @@ still apply; their JSON fields and automated approval stages apply only when
 the owner explicitly requests the formal process. A review domain with
 `task_required: true` on the PR base is also an explicit records requirement;
 check it before starting a firmware PR. Do not bypass it using manual mode.
+For a new firmware slice with that requirement, agree on the short
+[acceptance brief](docs/templates/wallet-task.md#when-task-records-are-required)
+before drafting the formal plan. The brief may be in an issue; it does not
+replace the required records or add an automated gate.
 
 ## Read-only tasks and truthful reporting
 
